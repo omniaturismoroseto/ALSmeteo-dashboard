@@ -309,7 +309,7 @@
     </div>
     <p class="nota-disclaimer" id="nota-campo" style="margin-top:0.3rem;">Campo interpolato tra i punti reali lungo la costa adriatica (dall'Istria al Salento) — non un dato di modello a griglia. Zoomabile su tutta Italia: il colore compare solo entro un raggio ragionevole da un punto reale, niente colore "inventato" lontano dalla costa (es. Tirreno, entroterra) o dove non abbiamo dati.</p>
     <div class="legenda">
-      <div id="nota-legenda-generica">Il colore della mappa segue la scala qui sopra · seleziona un punto qui sotto per il dettaglio numerico e il grafico</div>
+      <div id="nota-legenda-generica">Il colore della mappa segue la scala qui sopra · il dettaglio ora per ora di Roseto è nella tabella qui sotto</div>
     </div>
   </div>
 
@@ -1228,12 +1228,12 @@ function aggiornaLegendaCampo() {
     unita.textContent = "kt";
     barra.style.background = "linear-gradient(90deg, #3d4ea1, #2f80b0, #2fae7a, #8ec73f, #e8c93c, #e2723a, #b93c96)";
     etichette.innerHTML = "<span>0</span><span>5</span><span>10</span><span>20</span><span>30</span><span>40</span><span>60+</span>";
-    notaGenerica.textContent = "Il colore segue l'intensità del vento · le particelle mostrano dove soffia · seleziona un punto qui sotto per il dettaglio";
+    notaGenerica.textContent = "Il colore segue l'intensità del vento · le particelle mostrano dove soffia · dettaglio ora per ora di Roseto nella tabella qui sotto";
   } else {
     unita.textContent = "m";
     barra.style.background = "linear-gradient(90deg, #3d4ea1, #2f80b0, #2fae7a, #8ec73f, #e8c93c, #e2723a, #b93c96)";
     etichette.innerHTML = "<span>0</span><span>0.3</span><span>0.6</span><span>1</span><span>1.5</span><span>2.5</span><span>4+</span>";
-    notaGenerica.textContent = "Il colore segue l'altezza dell'onda · le particelle mostrano la corrente (grandezza diversa dall'onda, non scorre nella stessa direzione) · seleziona un punto qui sotto per il dettaglio";
+    notaGenerica.textContent = "Il colore segue l'altezza dell'onda · le particelle mostrano la corrente (grandezza diversa dall'onda, non scorre nella stessa direzione) · dettaglio ora per ora di Roseto nella tabella qui sotto";
   }
 }
 

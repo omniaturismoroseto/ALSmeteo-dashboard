@@ -180,12 +180,19 @@ const auth = getAuth(app);
 const URL_FUNZIONE = "https://europe-west1-app-segnalazioni-omnia-roseto.cloudfunctions.net/gestisciRichiestaLido";
 const URL_STAGIONE = "https://europe-west1-app-segnalazioni-omnia-roseto.cloudfunctions.net/configuraStagione";
 
+// Escape HTML per tutto ciò che arriva dal database: nomeLido e telefono
+// sono scritti da utenti Telegram esterni (richiesta di iscrizione al bot),
+// quindi non vanno MAI inseriti come HTML grezzo in una pagina dello staff.
+function escapeHtml(valore) {
+  return String(valore ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
 const MESI_ESTESI = ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 
 function dataLeggibile(meseGiorno) {
   const [mese, giorno] = String(meseGiorno || "").split("-");
   const indice = parseInt(mese, 10) - 1;
-  if (Number.isNaN(indice) || !MESI_ESTESI[indice]) return meseGiorno || "—";
+  if (Number.isNaN(indice) || !MESI_ESTESI[indice]) return escapeHtml(meseGiorno || "—");
   return `${parseInt(giorno, 10)} ${MESI_ESTESI[indice]}`;
 }
 
@@ -231,20 +238,20 @@ async function caricaStatoStagione() {
   try {
     ({ stato } = await chiamaStagione({}));
   } catch (errore) {
-    contenitore.innerHTML = `<div class="messaggio-stato">Stato del servizio non leggibile: ${errore.message}</div>`;
+    contenitore.innerHTML = `<div class="messaggio-stato">Stato del servizio non leggibile: ${escapeHtml(errore.message)}</div>`;
     return;
   }
 
   const config = stato.config || {};
   const forzato = config.forzatura === "sospeso" || config.forzatura === "attivo";
   const modo = forzato
-    ? `forzato a mano su "${config.forzatura}"`
+    ? `forzato a mano su "${escapeHtml(config.forzatura)}"`
     : "segue il calendario";
 
   contenitore.innerHTML = `
     <div class="riga-stagione">
       <span class="badge-stato ${stato.attivo ? "badge-attivo" : "badge-sospeso"}">${stato.attivo ? "attivo" : "sospeso"}</span>
-      <span class="motivo-stagione">${stato.motivo}</span>
+      <span class="motivo-stagione">${escapeHtml(stato.motivo)}</span>
     </div>
     <div class="dettaglio-stagione mono">
       stagione: ${dataLeggibile(config.inizioStagione)} → ${dataLeggibile(config.fineStagione)} (ultimo giorno compreso)<br>
@@ -298,11 +305,11 @@ async function caricaRichieste() {
   contenitore.innerHTML = snap.docs.map((doc) => {
     const dati = doc.data();
     return `
-      <div class="voce-lido" data-chat-id="${doc.id}">
+      <div class="voce-lido" data-chat-id="${escapeHtml(doc.id)}">
         <div class="info-lido">
-          <div class="nome-lido">${dati.nomeLido || "senza nome"}</div>
-          <div class="dettaglio-lido mono">chat_id: ${doc.id}${dati.richiestoIl ? " · " + new Date(dati.richiestoIl).toLocaleString("it-IT") : ""}</div>
-          <div class="dettaglio-lido mono">📱 ${dati.telefono || "<span class=\"telefono-mancante\">non fornito</span>"}</div>
+          <div class="nome-lido">${escapeHtml(dati.nomeLido || "senza nome")}</div>
+          <div class="dettaglio-lido mono">chat_id: ${escapeHtml(doc.id)}${dati.richiestoIl ? " · " + escapeHtml(new Date(dati.richiestoIl).toLocaleString("it-IT")) : ""}</div>
+          <div class="dettaglio-lido mono">📱 ${dati.telefono ? escapeHtml(dati.telefono) : "<span class=\"telefono-mancante\">non fornito</span>"}</div>
         </div>
         <div class="azioni-lido">
           <button class="btn-azione btn-approva" data-azione="approva">Approva</button>
@@ -317,6 +324,7 @@ async function caricaRichieste() {
       const chatId = voce.getAttribute("data-chat-id");
       const azione = bottone.getAttribute("data-azione");
       const nomeLido = voce.querySelector(".nome-lido").textContent;
+      if (azione === "rifiuta" && !confirm(`Rifiutare la richiesta di "${nomeLido}"?`)) return;
 
       voce.querySelectorAll("button").forEach((b) => (b.disabled = true));
       try {
@@ -342,11 +350,11 @@ async function caricaAttivi() {
   contenitore.innerHTML = snap.docs.map((doc) => {
     const dati = doc.data();
     return `
-      <div class="voce-lido" data-chat-id="${doc.id}">
+      <div class="voce-lido" data-chat-id="${escapeHtml(doc.id)}">
         <div class="info-lido">
-          <div class="nome-lido">${dati.nomeLido || "senza nome"}</div>
-          <div class="dettaglio-lido mono">chat_id: ${doc.id}${dati.approvatoIl ? " · attivo dal " + new Date(dati.approvatoIl).toLocaleDateString("it-IT") : ""}</div>
-          <div class="dettaglio-lido mono">📱 ${dati.telefono ? dati.telefono : "<span class=\"telefono-mancante\">non fornito</span>"}</div>
+          <div class="nome-lido">${escapeHtml(dati.nomeLido || "senza nome")}</div>
+          <div class="dettaglio-lido mono">chat_id: ${escapeHtml(doc.id)}${dati.approvatoIl ? " · attivo dal " + escapeHtml(new Date(dati.approvatoIl).toLocaleDateString("it-IT")) : ""}</div>
+          <div class="dettaglio-lido mono">📱 ${dati.telefono ? escapeHtml(dati.telefono) : "<span class=\"telefono-mancante\">non fornito</span>"}</div>
         </div>
         <div class="azioni-lido">
           <button class="btn-azione btn-messaggio" data-azione="messaggio">✉️ Messaggio</button>
@@ -416,7 +424,7 @@ async function caricaAttivi() {
         return;
       }
 
-      if (!confirm("Revocare l'accesso agli alert per questo lido?")) return;
+      if (!confirm(`Revocare l'accesso agli alert per "${voce.querySelector(".nome-lido").textContent}"?`)) return;
       bottone.disabled = true;
       try {
         await chiamaGestioneLido(chatId, "revoca", null);
@@ -431,8 +439,16 @@ async function caricaAttivi() {
 
 async function caricaTutto() {
   await caricaStatoStagione();
-  await caricaRichieste();
-  await caricaAttivi();
+  // Un errore di lettura (rete, permessi) non deve lasciare "Caricamento…"
+  // per sempre: lo mostriamo nel pannello interessato.
+  for (const [carica, idContenitore] of [[caricaRichieste, "lista-richieste"], [caricaAttivi, "lista-attivi"]]) {
+    try {
+      await carica();
+    } catch (errore) {
+      console.error(errore);
+      document.getElementById(idContenitore).innerHTML = `<div class="messaggio-stato">Errore nel caricamento: ${escapeHtml(errore.message)}</div>`;
+    }
+  }
 }
 
 setPersistence(auth, browserLocalPersistence).catch(() => {});

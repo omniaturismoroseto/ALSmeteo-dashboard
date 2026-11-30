@@ -961,9 +961,43 @@ let puntoSelezionato = "roseto_nord";
 let grafico = null;
 let uvMaxOggiGlobale = null;
 
+// Escape HTML per i testi che arrivano dal database (nomi punti, fonti,
+// direzioni dei fronti...) prima di inserirli con innerHTML.
+function escapeHtml(valore) {
+  return String(valore ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// true solo per numeri veri: protegge le chiamate a .toFixed() da campi
+// mancanti (undefined) o malformati, che altrimenti fanno saltare il render.
+function eNumero(valore) {
+  return typeof valore === "number" && Number.isFinite(valore);
+}
+
 function dataOggiRoma() {
   const formattatore = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit" });
   return formattatore.format(new Date());
+}
+
+const SOGLIA_DATO_VECCHIO_MIN = 30;
+
+function oraRomaDi(istante) {
+  const d = new Date(istante);
+  if (!istante || Number.isNaN(d.getTime())) return null;
+  return new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit" }).format(d);
+}
+
+// Minuti trascorsi dalla generazione dell'ultima rilevazione (null se ignoto).
+function etaUltimoStatoMinuti() {
+  if (!ultimoStato || !ultimoStato.generatoIl) return null;
+  const t = new Date(ultimoStato.generatoIl).getTime();
+  if (Number.isNaN(t)) return null;
+  return Math.round((Date.now() - t) / 60000);
+}
+
+function renderAvvisoDatoVecchio() {
+  const minuti = etaUltimoStatoMinuti();
+  if (minuti === null || minuti <= SOGLIA_DATO_VECCHIO_MIN) return "";
+  return `<div class="banner-eventi"><div class="banner-riga" style="background:var(--flag-rosso-bg); border-color:var(--flag-rosso); color:var(--flag-rosso);">⚠️ Ultima rilevazione delle ${oraRomaDi(ultimoStato.generatoIl)} (${minutiFa(ultimoStato.generatoIl)}): i dati qui sotto potrebbero non essere aggiornati.</div></div>`;
 }
 
 function oraRoma() {
@@ -1126,41 +1160,41 @@ function renderPunti(ultimaRilevazione) {
     const t = p.tendenzeMare || {};
 
     html += `
-      <div class="carta-punto bandiera-${bandiera.colore} ${classeSelezionata}" data-punto="${p.punto}">
+      <div class="carta-punto bandiera-${escapeHtml(bandiera.colore)} ${classeSelezionata}" data-punto="${escapeHtml(p.punto)}">
         <div class="carta-testa">
-          <span class="nome-punto">${p.nome}</span>
-          <span class="badge-bandiera ${EMOJI_BANDIERA[bandiera.colore]}">${bandiera.colore === "fuori_orario" ? "N/D" : bandiera.colore}</span>
+          <span class="nome-punto">${escapeHtml(p.nome)}</span>
+          <span class="badge-bandiera ${EMOJI_BANDIERA[bandiera.colore]}">${bandiera.colore === "fuori_orario" ? "N/D" : escapeHtml(bandiera.colore)}</span>
         </div>
         <div class="corpo-carta">
           <div style="display:flex; flex-direction:column; align-items:center; gap:0.35rem;">
             ${creaBussola(oraAttuale ? oraAttuale.direzione_consenso_gradi : null, rischioGarbino)}
             <span class="mono" style="font-size:0.7rem; color:${rischioGarbino ? "var(--flag-rosso)" : "var(--ink-muted)"}; font-weight:600;">
-              ${oraAttuale && oraAttuale.direzione_consenso_gradi !== null ? `da ${nomeDirezioneVento(oraAttuale.direzione_consenso_gradi)} · ${oraAttuale.direzione_consenso_gradi.toFixed(0)}°` : "direzione n/d"}
+              ${oraAttuale && eNumero(oraAttuale.direzione_consenso_gradi) ? `da ${nomeDirezioneVento(oraAttuale.direzione_consenso_gradi)} · ${oraAttuale.direzione_consenso_gradi.toFixed(0)}°` : "direzione n/d"}
             </span>
           </div>
           <div class="letture">
             <div class="lettura-riga">
-              <span class="lettura-valore mono">${oraAttuale && oraAttuale.vento_consenso_nodi !== null ? oraAttuale.vento_consenso_nodi.toFixed(1) : "—"}</span>
+              <span class="lettura-valore mono">${oraAttuale && eNumero(oraAttuale.vento_consenso_nodi) ? oraAttuale.vento_consenso_nodi.toFixed(1) : "—"}</span>
               <span class="lettura-unita">nodi</span>
             </div>
             <div class="lettura-riga">
-              <span class="lettura-valore mono" style="font-size:0.95rem">${oraAttuale && oraAttuale.temperatura_media !== null ? oraAttuale.temperatura_media.toFixed(1) + "°" : "—"}</span>
+              <span class="lettura-valore mono" style="font-size:0.95rem">${oraAttuale && eNumero(oraAttuale.temperatura_media) ? oraAttuale.temperatura_media.toFixed(1) + "°" : "—"}</span>
             </div>
             <div class="lettura-riga">
-              <span class="lettura-valore mono" style="font-size:0.8rem; color:var(--ink-muted)">💨 ${oraAttuale && oraAttuale.raffica_max_nodi !== null ? oraAttuale.raffica_max_nodi.toFixed(0) : "—"} kn</span>
-              <span class="lettura-valore mono" style="font-size:0.8rem; color:var(--ink-muted); margin-left:0.5rem">🌧 ${oraAttuale && oraAttuale.probabilita_pioggia_perc !== null ? oraAttuale.probabilita_pioggia_perc + "%" : "—"}</span>
+              <span class="lettura-valore mono" style="font-size:0.8rem; color:var(--ink-muted)">💨 ${oraAttuale && eNumero(oraAttuale.raffica_max_nodi) ? oraAttuale.raffica_max_nodi.toFixed(0) : "—"} kn</span>
+              <span class="lettura-valore mono" style="font-size:0.8rem; color:var(--ink-muted); margin-left:0.5rem">🌧 ${oraAttuale && eNumero(oraAttuale.probabilita_pioggia_perc) ? oraAttuale.probabilita_pioggia_perc + "%" : "—"}</span>
             </div>
             <div class="lettura-etichetta" style="color:${accordo.colore}">accordo: ${accordo.etichetta}</div>
           </div>
         </div>
         <div class="riga-mare">
-          <span>🌊 ${oraMareAttuale && oraMareAttuale.altezza_onda_m !== null ? oraMareAttuale.altezza_onda_m.toFixed(1) + " m" : "onde n/d"}${t.ondeInAumento ? " ↑" : ""}</span>
-          <span>🌀 ${oraMareAttuale && oraMareAttuale.corrente_nodi !== null ? oraMareAttuale.corrente_nodi.toFixed(1) + " kn" : "corr. n/d"}${t.correnteInAumento ? " ↑" : ""}</span>
-          <span>〰️ ${oraMareAttuale && oraMareAttuale.marea_m !== null ? (oraMareAttuale.marea_m * 100).toFixed(0) + " cm" : "marea n/d"}${t.mareaInCrescita ? " in crescita ↑" : ""}</span>
+          <span>🌊 ${oraMareAttuale && eNumero(oraMareAttuale.altezza_onda_m) ? oraMareAttuale.altezza_onda_m.toFixed(1) + " m" : "onde n/d"}${t.ondeInAumento ? " ↑" : ""}</span>
+          <span>🌀 ${oraMareAttuale && eNumero(oraMareAttuale.corrente_nodi) ? oraMareAttuale.corrente_nodi.toFixed(1) + " kn" : "corr. n/d"}${t.correnteInAumento ? " ↑" : ""}</span>
+          <span>〰️ ${oraMareAttuale && eNumero(oraMareAttuale.marea_m) ? (oraMareAttuale.marea_m * 100).toFixed(0) + " cm" : "marea n/d"}${t.mareaInCrescita ? " in crescita ↑" : ""}</span>
         </div>
         ${p.punto === "roseto_nord" && letturaStazione ? `
         <div class="riga-mare" style="color:var(--brass); border-top-color:var(--brass-dim)">
-          <span>📍 stazione: ${letturaStazione.ventoNodi !== null ? letturaStazione.ventoNodi.toFixed(1) + " kn" : "n/d"}${letturaStazione.direzioneGradi !== null ? " · da " + nomeDirezioneVento(letturaStazione.direzioneGradi) + " " + letturaStazione.direzioneGradi.toFixed(0) + "°" : ""} (dato reale)</span>
+          <span>📍 stazione: ${eNumero(letturaStazione.ventoNodi) ? letturaStazione.ventoNodi.toFixed(1) + " kn" : "n/d"}${eNumero(letturaStazione.direzioneGradi) ? " · da " + nomeDirezioneVento(letturaStazione.direzioneGradi) + " " + letturaStazione.direzioneGradi.toFixed(0) + "°" : ""} (dato reale)</span>
         </div>` : ""}
         ${rischioGarbino ? `<div class="avviso-garbino">⚠ garbino — niente gonfiabili in acqua</div>` : ""}
       </div>`;
@@ -1180,7 +1214,7 @@ function renderSelettoreEGrafico(ultimaRilevazione) {
       <div class="sezione-titolo">
         <span>Andamento vento — oggi</span>
         <div class="selettore-punti" id="selettore-punti">
-          ${puntiOrdinati.map((p) => `<button class="pillola ${p.punto === puntoSelezionato ? "attiva" : ""}" data-punto="${p.punto}">${p.nome}</button>`).join("")}
+          ${puntiOrdinati.map((p) => `<button class="pillola ${p.punto === puntoSelezionato ? "attiva" : ""}" data-punto="${escapeHtml(p.punto)}">${escapeHtml(p.nome)}</button>`).join("")}
         </div>
       </div>
       <div class="grafico-contenitore"><canvas id="grafico-vento"></canvas></div>
@@ -1268,36 +1302,36 @@ function disegnaGrafico(puntoId) {
 function renderBannerEventi(eventi, tendenzeMare, fronti, confrontoEsterno, confrontoMeteoAM, confrontoMareCMEMS) {
   let righe = "";
   if (eventi && eventi.pioggiaInArrivo) {
-    righe += `<div class="banner-riga">🌧 Pioggia in arrivo — probabilità fino al ${eventi.probabilitaPioggiaMaxPerc}% nelle prossime ore.</div>`;
+    righe += `<div class="banner-riga">🌧 Pioggia in arrivo — probabilità fino al ${escapeHtml(eventi.probabilitaPioggiaMaxPerc)}% nelle prossime ore.</div>`;
   }
-  if (eventi && eventi.raffichaInArrivo) {
+  if (eventi && eventi.raffichaInArrivo && eNumero(eventi.rafficaMaxProssimeOreNodi)) {
     righe += `<div class="banner-riga">💨 Raffiche in arrivo — fino a ${eventi.rafficaMaxProssimeOreNodi.toFixed(0)} nodi nelle prossime ore.</div>`;
   }
-  if (tendenzeMare && tendenzeMare.ondeInAumento) {
+  if (tendenzeMare && tendenzeMare.ondeInAumento && eNumero(tendenzeMare.deltaOndeM)) {
     righe += `<div class="banner-riga">🌊 Onde in aumento — +${tendenzeMare.deltaOndeM.toFixed(1)} m nelle prossime ore.</div>`;
   }
-  if (tendenzeMare && tendenzeMare.correnteInAumento) {
+  if (tendenzeMare && tendenzeMare.correnteInAumento && eNumero(tendenzeMare.deltaCorrenteNodi)) {
     righe += `<div class="banner-riga">🌀 Corrente in aumento — +${tendenzeMare.deltaCorrenteNodi.toFixed(1)} nodi nelle prossime ore.</div>`;
   }
-  if (tendenzeMare && tendenzeMare.mareaInCrescita) {
+  if (tendenzeMare && tendenzeMare.mareaInCrescita && eNumero(tendenzeMare.deltaMareaM)) {
     righe += `<div class="banner-riga">〰️ Marea in crescita — +${tendenzeMare.deltaMareaM.toFixed(2)} m nelle prossime ore.</div>`;
   }
   if (fronti && fronti.length > 0) {
     for (const f of fronti) {
-      righe += `<div class="banner-riga">🌩️ Nuvolosità in avvicinamento da ${f.direzione} (${f.nuvolositaPerc ?? "n/d"}% stimato, vento allineato) — previsione, non pioggia confermata: verifica sul radar sopra.</div>`;
+      righe += `<div class="banner-riga">🌩️ Nuvolosità in avvicinamento da ${escapeHtml(f.direzione)} (${escapeHtml(f.nuvolositaPerc ?? "n/d")}% stimato, vento allineato) — previsione, non pioggia confermata: verifica sul radar qui sotto.</div>`;
     }
   }
   if (confrontoEsterno && confrontoEsterno.discordanza) {
-    righe += `<div class="banner-riga">⚖️ Disaccordo tra fonti: Omnia stima ${confrontoEsterno.probabilitaOmniaPerc}% di probabilità pioggia nelle prossime ore, ${confrontoEsterno.fonte} stima ${confrontoEsterno.probabilitaEsternaPerc}% — vale la pena tenere d'occhio il radar qui sotto.</div>`;
+    righe += `<div class="banner-riga">⚖️ Disaccordo tra fonti: Omnia stima ${escapeHtml(confrontoEsterno.probabilitaOmniaPerc)}% di probabilità pioggia nelle prossime ore, ${escapeHtml(confrontoEsterno.fonte)} stima ${escapeHtml(confrontoEsterno.probabilitaEsternaPerc)}% — vale la pena tenere d'occhio il radar qui sotto.</div>`;
   }
   if (confrontoMeteoAM && confrontoMeteoAM.discordanza) {
-    righe += `<div class="banner-riga">⚖️ Disaccordo tra fonti: Omnia stima ${confrontoMeteoAM.probabilitaOmniaPerc}% di probabilità pioggia nelle prossime ore, ${confrontoMeteoAM.fonte} stima ${confrontoMeteoAM.probabilitaEsternaPerc}% — vale la pena tenere d'occhio il radar qui sotto.</div>`;
+    righe += `<div class="banner-riga">⚖️ Disaccordo tra fonti: Omnia stima ${escapeHtml(confrontoMeteoAM.probabilitaOmniaPerc)}% di probabilità pioggia nelle prossime ore, ${escapeHtml(confrontoMeteoAM.fonte)} stima ${escapeHtml(confrontoMeteoAM.probabilitaEsternaPerc)}% — vale la pena tenere d'occhio il radar qui sotto.</div>`;
   }
-  if (confrontoMeteoAM && confrontoMeteoAM.discordanzaVento) {
-    righe += `<div class="banner-riga">⚖️ Disaccordo vento tra fonti: Omnia stima ${confrontoMeteoAM.ventoSostenutoOmniaNodi.toFixed(0)} nodi sostenuti nelle prossime ore, ${confrontoMeteoAM.fonte} stima ${confrontoMeteoAM.ventoMassimoNodiEsterna.toFixed(0)} nodi.</div>`;
+  if (confrontoMeteoAM && confrontoMeteoAM.discordanzaVento && eNumero(confrontoMeteoAM.ventoSostenutoOmniaNodi) && eNumero(confrontoMeteoAM.ventoMassimoNodiEsterna)) {
+    righe += `<div class="banner-riga">⚖️ Disaccordo vento tra fonti: Omnia stima ${confrontoMeteoAM.ventoSostenutoOmniaNodi.toFixed(0)} nodi sostenuti nelle prossime ore, ${escapeHtml(confrontoMeteoAM.fonte)} stima ${confrontoMeteoAM.ventoMassimoNodiEsterna.toFixed(0)} nodi.</div>`;
   }
-  if (confrontoMareCMEMS && confrontoMareCMEMS.discordanza && confrontoMareCMEMS.altezzaOndeOmniaM !== null) {
-    righe += `<div class="banner-riga">⚖️ Disaccordo altezza onda: Omnia stima ${confrontoMareCMEMS.altezzaOndeOmniaM.toFixed(1)} m adesso, ${confrontoMareCMEMS.fonte} stima ${confrontoMareCMEMS.altezzaOndaEsternaM.toFixed(1)} m.</div>`;
+  if (confrontoMareCMEMS && confrontoMareCMEMS.discordanza && eNumero(confrontoMareCMEMS.altezzaOndeOmniaM) && eNumero(confrontoMareCMEMS.altezzaOndaEsternaM)) {
+    righe += `<div class="banner-riga">⚖️ Disaccordo altezza onda: Omnia stima ${confrontoMareCMEMS.altezzaOndeOmniaM.toFixed(1)} m adesso, ${escapeHtml(confrontoMareCMEMS.fonte)} stima ${confrontoMareCMEMS.altezzaOndaEsternaM.toFixed(1)} m.</div>`;
   }
   return righe ? `<div class="banner-eventi">${righe}</div>` : "";
 }
@@ -1344,9 +1378,9 @@ function notaComunitaria() {
   const rp = riepilogoPubbliche;
   return rp
     ? `<p class="satellite-nota" style="color:var(--ink-muted); margin-top:0.9rem; padding-top:0.7rem; border-top:1px solid var(--line);">
-        📡 Rete Netatmo pubblica in zona: ${rp.numeroStazioniTotali} stazioni attive (${rp.numeroStazioniConVento} con anemometro) ·
-        ${rp.temperaturaMedianaC !== null ? "temp. mediana " + rp.temperaturaMedianaC.toFixed(1) + "°C" : ""}
-        ${rp.ventoMedianaNodi !== null ? " · vento mediano " + rp.ventoMedianaNodi.toFixed(1) + " kn" : ""}
+        📡 Rete Netatmo pubblica in zona: ${escapeHtml(rp.numeroStazioniTotali)} stazioni attive (${escapeHtml(rp.numeroStazioniConVento)} con anemometro) ·
+        ${eNumero(rp.temperaturaMedianaC) ? "temp. mediana " + rp.temperaturaMedianaC.toFixed(1) + "°C" : ""}
+        ${eNumero(rp.ventoMedianaNodi) ? " · vento mediano " + rp.ventoMedianaNodi.toFixed(1) + " kn" : ""}
         — dato di contesto, non usato per gli alert di sicurezza.
       </p>`
     : "";
@@ -1361,6 +1395,7 @@ function renderTutto() {
   }
 
   contenuto.innerHTML =
+    renderAvvisoDatoVecchio() +
     renderBannerEventi(ultimoStato.eventi, ultimoStato.tendenzeMare, ultimoStato.fronti, ultimoStato.confrontoEsterno, ultimoStato.confrontoMeteoAM, ultimoStato.confrontoMareCMEMS) +
     renderPannelloUV(ultimoStato, uvMaxOggiGlobale) +
     renderPunti(ultimoStato) +
@@ -1389,10 +1424,10 @@ function renderTutto() {
           <span>Leggero</span>
           <span>Moderato</span>
           <span>Forte</span>
-          <span>Tormenta</span>
+          <span>Nubifragio</span>
         </div>
       </div>
-      <p class="satellite-nota">Radar RainViewer: le ultime 2 ore sono dato osservato, i fotogrammi in <span style="color:var(--brass)">ottone</span> sono nowcast (previsione a brevissimo termine per estrapolazione del movimento). Il cerchio tratteggiato e i puntini color ottone mostrano il raggio di 40km e le 8 sentinelle che il sistema monitora per i fronti in avvicinamento — tutto ciò che è già dentro quel cerchio o che si forma rapidamente non viene intercettato in anticipo da quel meccanismo.</p>
+      <p class="satellite-nota">Radar RainViewer: le ultime 2 ore sono dato osservato, i fotogrammi in <span style="color:var(--brass)">ottone</span> sono nowcast (previsione a brevissimo termine per estrapolazione del movimento). I cerchi tratteggiati e i puntini color ottone mostrano i raggi di 20 e 40km con le relative sentinelle (8 per anello), più 5 sentinelle a 60km nel quadrante Ovest→Nord, che il sistema monitora per i fronti in avvicinamento — tutto ciò che è già dentro i cerchi o che si forma rapidamente non viene intercettato in anticipo da quel meccanismo.</p>
       ${notaComunitaria()}
     </div>
     <div class="pannello-satellite">
@@ -1463,6 +1498,12 @@ async function caricaDati() {
     if (docOggi.exists() && docOggi.data().ultimaRilevazione) {
       ultimoStato = docOggi.data().ultimaRilevazione;
       uvMaxOggiGlobale = docOggi.data().uvMaxOggi ?? null;
+    } else {
+      // Nuovo giorno senza ancora una rilevazione (es. dopo mezzanotte con la
+      // plancia rimasta aperta): non continuiamo a mostrare bandiera e dati
+      // di ieri come se fossero attuali.
+      ultimoStato = null;
+      uvMaxOggiGlobale = null;
     }
 
     // Nessun orderBy (per evitare indici composti): leggiamo e ordiniamo lato client.
@@ -1470,8 +1511,15 @@ async function caricaDati() {
       .map((d) => d.data())
       .sort((a, b) => a.rilevazione.localeCompare(b.rilevazione));
 
-    document.getElementById("testo-live").textContent = `aggiornato alle ${oraRoma()}`;
-    document.getElementById("pallino-live").style.background = "";
+    // L'indicatore in alto mostra l'ora della RILEVAZIONE (quando il server
+    // ha prodotto il dato), non l'ora in cui la pagina l'ha letto: se il
+    // backend si ferma, il dato invecchia e il pallino diventa giallo.
+    const minutiDato = etaUltimoStatoMinuti();
+    const datoVecchio = minutiDato !== null && minutiDato > SOGLIA_DATO_VECCHIO_MIN;
+    document.getElementById("testo-live").textContent = ultimoStato
+      ? `${datoVecchio ? "⚠ " : ""}dato delle ${oraRomaDi(ultimoStato.generatoIl) ?? "—"}`
+      : `letto alle ${oraRoma()}`;
+    document.getElementById("pallino-live").style.background = datoVecchio ? "var(--flag-giallo)" : "";
     document.getElementById("footer-info").textContent = `${rilevazioniOggi.length} rilevazioni oggi · dati Open-Meteo (ensemble 5 modelli)`;
 
     letturaStazione = docStazione && docStazione.exists() ? docStazione.data().ultimaLettura : null;
@@ -1736,6 +1784,7 @@ const elInviaMessaggioLidi = document.getElementById("messaggio-lidi-invia");
 const elStatoMessaggioLidi = document.getElementById("messaggio-lidi-stato");
 const elAllegaRadarLidi = document.getElementById("messaggio-lidi-allega-radar");
 const TESTO_NOTA_MESSAGGIO_LIDI = elStatoMessaggioLidi.textContent;
+const testoNumeroLidi = (n) => `${n} ${n === 1 ? "lido" : "lidi"}`;
 
 elInviaMessaggioLidi.addEventListener("click", async () => {
   const testo = elInputMessaggioLidi.value.trim();
@@ -1763,8 +1812,8 @@ elInviaMessaggioLidi.addEventListener("click", async () => {
     }
 
     const testoConferma = allegaRadar
-      ? `Confermi invio a ${datiAnteprima.numeroLidi} lidi, con snapshot radar allegato?`
-      : `Confermi invio a ${datiAnteprima.numeroLidi} lidi?`;
+      ? `Confermi invio a ${testoNumeroLidi(datiAnteprima.numeroLidi)}, con snapshot radar allegato?`
+      : `Confermi invio a ${testoNumeroLidi(datiAnteprima.numeroLidi)}?`;
     const confermato = confirm(testoConferma);
     if (!confermato) {
       elStatoMessaggioLidi.textContent = TESTO_NOTA_MESSAGGIO_LIDI;
@@ -1782,11 +1831,11 @@ elInviaMessaggioLidi.addEventListener("click", async () => {
     if (!rispostaInvio.ok) throw new Error(datiInvio.errore || "Errore sconosciuto");
 
     if (datiInvio.avviso) {
-      elStatoMessaggioLidi.textContent = `⚠️ Inviato a ${datiInvio.numeroLidi} lidi, ma ${datiInvio.avviso}`;
+      elStatoMessaggioLidi.textContent = `⚠️ Inviato a ${testoNumeroLidi(datiInvio.numeroLidi)}, ma ${datiInvio.avviso}`;
     } else {
       elStatoMessaggioLidi.textContent = datiInvio.conImmagine
-        ? `✅ Messaggio con immagine radar inviato a ${datiInvio.numeroLidi} lidi.`
-        : `✅ Messaggio inviato a ${datiInvio.numeroLidi} lidi.`;
+        ? `✅ Messaggio con immagine radar inviato a ${testoNumeroLidi(datiInvio.numeroLidi)}.`
+        : `✅ Messaggio inviato a ${testoNumeroLidi(datiInvio.numeroLidi)}.`;
     }
     elInputMessaggioLidi.value = "";
     elAllegaRadarLidi.checked = false;

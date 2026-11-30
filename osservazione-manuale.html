@@ -146,6 +146,7 @@
   }
 
   button#invia:active { opacity: 0.85; }
+  button#invia:disabled { opacity: 0.5; cursor: default; }
 
   .messaggio {
     margin-top: 1rem;
@@ -366,33 +367,71 @@ document.querySelectorAll(".pillola-check").forEach((el) => {
   });
 });
 
-// Precompila data/ora con adesso (ora locale del dispositivo).
+// Precompila data/ora con adesso (ora locale del dispositivo). Rifatto anche
+// dopo ogni invio riuscito: se la pagina resta aperta per ore, l'osservazione
+// successiva non deve ereditare l'orario di quella precedente.
 const campoMomento = document.getElementById("momento");
-const adesso = new Date();
-adesso.setMinutes(adesso.getMinutes() - adesso.getTimezoneOffset());
-campoMomento.value = adesso.toISOString().slice(0, 16);
+function impostaMomentoAdesso() {
+  const adesso = new Date();
+  adesso.setMinutes(adesso.getMinutes() - adesso.getTimezoneOffset());
+  campoMomento.value = adesso.toISOString().slice(0, 16);
+}
+impostaMomentoAdesso();
 
 function numeroONull(valore) {
-  return valore === "" || valore === null ? null : parseFloat(valore);
+  if (valore === "" || valore === null || valore === undefined) return null;
+  const numero = parseFloat(String(valore).replace(",", "."));
+  return Number.isFinite(numero) ? numero : NaN;
 }
 
-document.getElementById("invia").addEventListener("click", async () => {
+// Controlli minimi prima di salvare: un dato sbagliato o vuoto finisce
+// dritto nella calibrazione e la falsa.
+function validaOsservazione(o, dataMomento) {
+  if (Number.isNaN(dataMomento.getTime())) return "Inserisci data e ora dell'osservazione.";
+  if (dataMomento.getTime() > Date.now() + 10 * 60 * 1000) return "La data/ora è nel futuro.";
+  if (Number.isNaN(o.ventoNodi) || (o.ventoNodi !== null && (o.ventoNodi < 0 || o.ventoNodi > 100))) return "Vento non valido (0–100 nodi).";
+  if (Number.isNaN(o.direzioneGradi) || (o.direzioneGradi !== null && (o.direzioneGradi < 0 || o.direzioneGradi > 360))) return "Direzione non valida (0–360 gradi).";
+  if (Number.isNaN(o.altezzaOndaM) || (o.altezzaOndaM !== null && (o.altezzaOndaM < 0 || o.altezzaOndaM > 15))) return "Altezza onda non valida (0–15 m).";
+  if (o.ventoNodi === null && o.direzioneGradi === null && o.altezzaOndaM === null && o.flag.length === 0 && !o.note) {
+    return "Inserisci almeno un valore (vento, direzione, onda), una condizione o una nota.";
+  }
+  return null;
+}
+
+const bottoneInvia = document.getElementById("invia");
+
+bottoneInvia.addEventListener("click", async () => {
   const messaggio = document.getElementById("messaggio");
   messaggio.className = "messaggio";
+  messaggio.textContent = "";
 
+  const utente = auth.currentUser;
+  if (!utente) return;
+
+  const dataMomento = new Date(campoMomento.value);
   const osservazione = {
     punto: document.getElementById("punto").value,
-    momento: new Date(campoMomento.value).toISOString(),
     ventoNodi: numeroONull(document.getElementById("vento").value),
     direzioneGradi: numeroONull(document.getElementById("direzione").value),
     altezzaOndaM: numeroONull(document.getElementById("onda").value),
     cielo: document.getElementById("cielo").value,
     flag: Array.from(flagsAttivi),
     note: document.getElementById("note").value.trim(),
-    autore: "Marco",
-    inseritoIl: serverTimestamp(),
   };
 
+  const erroreValidazione = validaOsservazione(osservazione, dataMomento);
+  if (erroreValidazione) {
+    messaggio.textContent = erroreValidazione;
+    messaggio.classList.add("errore");
+    return;
+  }
+
+  osservazione.momento = dataMomento.toISOString();
+  // Autore = l'utente realmente loggato (prima era fisso "Marco" per tutti).
+  osservazione.autore = utente.displayName || utente.email || utente.uid;
+  osservazione.inseritoIl = serverTimestamp();
+
+  bottoneInvia.disabled = true; // evita doppi invii con un doppio tap
   try {
     await addDoc(collection(db, "osservazioniManuali"), osservazione);
     messaggio.textContent = "Osservazione registrata. Verrà confrontata con la previsione più vicina per la calibrazione.";
@@ -403,10 +442,13 @@ document.getElementById("invia").addEventListener("click", async () => {
     document.getElementById("note").value = "";
     flagsAttivi.clear();
     document.querySelectorAll(".pillola-check").forEach((el) => el.classList.remove("attiva"));
+    impostaMomentoAdesso();
   } catch (errore) {
     console.error(errore);
     messaggio.textContent = "Errore nell'invio. Controlla la connessione e riprova.";
     messaggio.classList.add("errore");
+  } finally {
+    bottoneInvia.disabled = false;
   }
 });
 

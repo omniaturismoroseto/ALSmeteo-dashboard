@@ -217,8 +217,12 @@ function iconaVento(direzioneGradi, ventoNodi) {
   });
 }
 
+function escapeHtml(valore) {
+  return String(valore ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
 function formattaValore(valore, unita, decimali = 1) {
-  if (valore === null || valore === undefined) return "n/d";
+  if (typeof valore !== "number" || !Number.isFinite(valore)) return "n/d";
   return `${valore.toFixed(decimali)}${unita}`;
 }
 
@@ -238,8 +242,8 @@ async function caricaGriglia() {
     didascalia.textContent = `Ultimo aggiornamento: ${oraAggiornamento} — ${dati.punti.length} punti.`;
 
     contenitoreLista.innerHTML = dati.punti.map((p) => `
-      <div class="scheda-punto" data-lat="${p.lat}" data-lon="${p.lon}" data-nome="${p.nome}">
-        <div class="nome-punto">${p.nome}</div>
+      <div class="scheda-punto" data-lat="${p.lat}" data-lon="${p.lon}" data-nome="${escapeHtml(p.nome)}">
+        <div class="nome-punto">${escapeHtml(p.nome)}</div>
         <div class="riga-dato"><span>Vento</span><span>${formattaValore(p.ventoNodi, " kn")}</span></div>
         <div class="riga-dato"><span>Onda</span><span>${formattaValore(p.altezzaOndaM, " m")}</span></div>
         <div class="riga-dato"><span>Corrente</span><span>${formattaValore(p.correnteNodi, " kn")}</span></div>
@@ -250,10 +254,10 @@ async function caricaGriglia() {
     dati.punti.forEach((p) => {
       if (p.lat === undefined || p.lon === undefined) return;
       const rigaDHMZ = p.osservatoDHMZ
-        ? `<br><span style="color:#C99B4A;">📡 DHMZ osservato: ${formattaValore(p.osservatoDHMZ.ventoNodi, " kn")} da ${p.osservatoDHMZ.direzioneTesto || "n/d"}${p.osservatoDHMZ.temperaturaC !== null ? ", " + p.osservatoDHMZ.temperaturaC.toFixed(1) + "°C" : ""}</span>`
+        ? `<br><span style="color:#C99B4A;">📡 DHMZ osservato: ${formattaValore(p.osservatoDHMZ.ventoNodi, " kn")} da ${escapeHtml(p.osservatoDHMZ.direzioneTesto || "n/d")}${typeof p.osservatoDHMZ.temperaturaC === "number" ? ", " + p.osservatoDHMZ.temperaturaC.toFixed(1) + "°C" : ""}</span>`
         : "";
       const popup = `
-        <b>${p.nome}</b><br>
+        <b>${escapeHtml(p.nome)}</b><br>
         Vento: ${formattaValore(p.ventoNodi, " kn")} · Raffica: ${formattaValore(p.rafficaNodi, " kn")}<br>
         Onda: ${formattaValore(p.altezzaOndaM, " m")} (${formattaValore(p.periodoOndaS, "s", 0)})<br>
         Corrente: ${formattaValore(p.correnteNodi, " kn")}<br>
@@ -272,7 +276,7 @@ async function caricaGriglia() {
       });
     });
   } catch (errore) {
-    contenitoreLista.innerHTML = `<div class="messaggio-stato">Errore nel caricamento: ${errore.message}</div>`;
+    contenitoreLista.innerHTML = `<div class="messaggio-stato">Errore nel caricamento: ${escapeHtml(errore.message)}</div>`;
   }
 }
 

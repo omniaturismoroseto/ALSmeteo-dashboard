@@ -256,6 +256,10 @@ let rilevazioniGiornoCorrente = [];
 let graficoDettaglio = null;
 let torteAttive = { bandiera: null, direzione: null, mare: null };
 
+function escapeHtml(valore) {
+  return String(valore ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
 function dataOggiRoma() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
@@ -373,7 +377,7 @@ async function caricaRiepilogoSettimana() {
           ? `<tr><td class="mono">${formattaDataLeggibile(r.data)}</td><td colspan="8" style="color:var(--ink-faint)">nessun dato</td></tr>`
           : `<tr class="riga-giorno" data-data="${r.data}">
               <td class="mono">${formattaDataLeggibile(r.data)}</td>
-              <td><span class="badge-bandiera ${EMOJI_BANDIERA[r.bandieraPeggiore.colore]}">${r.bandieraPeggiore.colore}</span></td>
+              <td><span class="badge-bandiera ${EMOJI_BANDIERA[r.bandieraPeggiore.colore] || ""}">${escapeHtml(r.bandieraPeggiore.colore)}</span></td>
               <td class="mono">${r.ventoMax.toFixed(1)} kn</td>
               <td class="mono">${r.uvMax !== null && r.uvMax !== undefined ? r.uvMax.toFixed(1) : "—"}</td>
               <td class="mono">${r.ondaMedia !== null ? r.ondaMedia.toFixed(1) + " m" : "—"}</td>
@@ -569,16 +573,16 @@ function costruisciLogEventi(rilevazioni) {
       prec.bandiera.colore !== "fuori_orario" && att.bandiera.colore !== "fuori_orario" &&
       LIVELLI_BANDIERA[att.bandiera.colore] > LIVELLI_BANDIERA[prec.bandiera.colore]
     ) {
-      log.push(`${ora} — Bandiera passata a ${att.bandiera.colore.toUpperCase()}: ${att.bandiera.motivo}`);
+      log.push(`${ora} — Bandiera passata a ${escapeHtml(att.bandiera.colore.toUpperCase())}: ${escapeHtml(att.bandiera.motivo)}`);
     }
     if (prec.eventi && att.eventi) {
-      if (att.eventi.pioggiaInArrivo && !prec.eventi.pioggiaInArrivo) log.push(`${ora} — Pioggia in arrivo rilevata (${att.eventi.probabilitaPioggiaMaxPerc}%).`);
-      if (att.eventi.raffichaInArrivo && !prec.eventi.raffichaInArrivo) log.push(`${ora} — Raffiche in arrivo rilevate (${att.eventi.rafficaMaxProssimeOreNodi.toFixed(0)} kn).`);
+      if (att.eventi.pioggiaInArrivo && !prec.eventi.pioggiaInArrivo) log.push(`${ora} — Pioggia in arrivo rilevata (${escapeHtml(att.eventi.probabilitaPioggiaMaxPerc)}%).`);
+      if (att.eventi.raffichaInArrivo && !prec.eventi.raffichaInArrivo) log.push(`${ora} — Raffiche in arrivo rilevate (${typeof att.eventi.rafficaMaxProssimeOreNodi === "number" ? att.eventi.rafficaMaxProssimeOreNodi.toFixed(0) : "n/d"} kn).`);
     }
     if (att.fronti && att.fronti.length > 0) {
       const direzioniPrec = new Set((prec.fronti || []).map((f) => f.direzione));
       att.fronti.filter((f) => !direzioniPrec.has(f.direzione)).forEach((f) => {
-        log.push(`${ora} — Fronte in avvicinamento da ${f.direzione}.`);
+        log.push(`${ora} — Fronte in avvicinamento da ${escapeHtml(f.direzione)}.`);
       });
     }
   }
@@ -639,7 +643,7 @@ async function caricaDettaglioGiorno(data) {
 
   contenitore.innerHTML = `
     <div class="selettore-punti" id="selettore-punti-storico">
-      ${puntiDisponibili.map((p) => `<button class="pillola ${p === puntoSelezionatoDettaglio ? "attiva" : ""}" data-punto="${p}">${nomiPunti[p]}</button>`).join("")}
+      ${puntiDisponibili.map((p) => `<button class="pillola ${p === puntoSelezionatoDettaglio ? "attiva" : ""}" data-punto="${escapeHtml(p)}">${escapeHtml(nomiPunti[p])}</button>`).join("")}
     </div>
     <div class="grafico-contenitore"><canvas id="grafico-storico"></canvas></div>
     <div class="sezione-titolo" style="margin-top:1.3rem;">Log eventi della giornata</div>

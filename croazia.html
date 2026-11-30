@@ -166,7 +166,7 @@
       <span class="radar-tempo" id="radar-hrpag-tempo">caricamento radar...</span>
     </div>
     <div class="barra-legenda-pioggia"></div>
-    <div class="etichette-legenda-pioggia"><span>Leggero</span><span>Moderato</span><span>Forte</span><span>Tormenta</span></div>
+    <div class="etichette-legenda-pioggia"><span>Leggero</span><span>Moderato</span><span>Forte</span><span>Nubifragio</span></div>
   </div>
 
   <div class="pannello">
@@ -345,8 +345,12 @@ function iconaVento(direzioneGradi, ventoNodi) {
   });
 }
 
+function escapeHtml(valore) {
+  return String(valore ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
 function formattaValore(valore, unita, decimali = 1) {
-  if (valore === null || valore === undefined) return "n/d";
+  if (typeof valore !== "number" || !Number.isFinite(valore)) return "n/d";
   return `${valore.toFixed(decimali)}${unita}`;
 }
 
@@ -386,8 +390,8 @@ async function caricaGriglia() {
     ultimiPuntiCaricati = puntiConOraAttuale.map((p) => ({ nome: p.nome, lat: p.lat, lon: p.lon }));
 
     contenitoreLista.innerHTML = puntiConOraAttuale.map((p) => `
-      <div class="scheda-punto" data-lat="${p.lat}" data-lon="${p.lon}" data-nome="${p.nome}">
-        <div class="nome-punto">${p.nome}</div>
+      <div class="scheda-punto" data-lat="${p.lat}" data-lon="${p.lon}" data-nome="${escapeHtml(p.nome)}">
+        <div class="nome-punto">${escapeHtml(p.nome)}</div>
         <div class="riga-dato"><span>Vento</span><span>${formattaValore(p.adesso.vento_consenso_nodi, " kn")}</span></div>
         <div class="riga-dato"><span>Raffica</span><span>${formattaValore(p.adesso.raffica_max_nodi, " kn")}</span></div>
         <div class="riga-dato"><span>Pioggia</span><span>${p.adesso.probabilita_pioggia_perc !== null && p.adesso.probabilita_pioggia_perc !== undefined ? p.adesso.probabilita_pioggia_perc + "%" : "n/d"}</span></div>
@@ -400,11 +404,11 @@ async function caricaGriglia() {
     puntiConOraAttuale.forEach((p) => {
       if (p.lat === undefined || p.lon === undefined) return;
       const popup = `
-        <b>${p.nome}</b><br>
+        <b>${escapeHtml(p.nome)}</b><br>
         Vento: ${formattaValore(p.adesso.vento_consenso_nodi, " kn")} · Raffica: ${formattaValore(p.adesso.raffica_max_nodi, " kn")}<br>
         Pioggia: ${p.adesso.probabilita_pioggia_perc !== null && p.adesso.probabilita_pioggia_perc !== undefined ? p.adesso.probabilita_pioggia_perc + "%" : "n/d"}<br>
         Temperatura: ${formattaValore(p.adesso.temperatura_media, "°C", 0)}<br>
-        Mare: onda ${p.mareAttuale ? formattaValore(p.mareAttuale.altezza_onda_m, "m", 1) : "n/d"}, ${p.mareAttuale ? formattaValore(p.mareAttuale.temperatura_mare_c, "°C", 1) : "n/d"}${p.mareAttuale && p.mareAttuale.periodo_onda_s !== null ? `, periodo ${p.mareAttuale.periodo_onda_s.toFixed(0)}s` : ""}
+        Mare: onda ${p.mareAttuale ? formattaValore(p.mareAttuale.altezza_onda_m, "m", 1) : "n/d"}, ${p.mareAttuale ? formattaValore(p.mareAttuale.temperatura_mare_c, "°C", 1) : "n/d"}${p.mareAttuale && typeof p.mareAttuale.periodo_onda_s === "number" ? `, periodo ${p.mareAttuale.periodo_onda_s.toFixed(0)}s` : ""}
       `;
       L.marker([p.lat, p.lon], { icon: iconaVento(p.adesso.direzione_consenso_gradi, p.adesso.vento_consenso_nodi) })
         .addTo(mappaCroazia)
@@ -421,7 +425,7 @@ async function caricaGriglia() {
 
     evidenziaPuntoVicino();
   } catch (errore) {
-    contenitoreLista.innerHTML = `<div class="messaggio-stato">Errore nel caricamento: ${errore.message}</div>`;
+    contenitoreLista.innerHTML = `<div class="messaggio-stato">Errore nel caricamento: ${escapeHtml(errore.message)}</div>`;
   }
 }
 
@@ -485,7 +489,7 @@ function inizializzaRadarPagina() {
 
   // Zoom più basso e centro più a Nord rispetto al pannello nella plancia:
   // qui vogliamo vedere TUTTA la costa, non solo Spalato.
-  mappaRadarPagina = L.map("mappa-radar-croazia-pagina", { zoomControl: true, attributionControl: false }).setView([44.2, 15.8], 6);
+  mappaRadarPagina = L.map("mappa-radar-croazia-pagina", { zoomControl: true, attributionControl: false, maxZoom: 7 }).setView([44.2, 15.8], 6);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { subdomains: "abc", maxZoom: 7, className: "livello-mappa-scuro" }).addTo(mappaRadarPagina);
 
   fetch("https://api.rainviewer.com/public/weather-maps.json")

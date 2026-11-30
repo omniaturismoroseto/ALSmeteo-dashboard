@@ -296,15 +296,24 @@ const NOMI_FONTE = {
 
 const CAMPIONI_MINIMI_AFFIDABILI = 15;
 
+function escapeHtml(valore) {
+  return String(valore ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
 function formattaSegno(valore, decimali = 1) {
-  if (valore === null || valore === undefined) return "—";
+  if (typeof valore !== "number" || !Number.isFinite(valore)) return "—";
   const segno = valore > 0 ? "+" : "";
   return `${segno}${valore.toFixed(decimali)}`;
 }
 
 function renderTabellaPunto(puntoId, righe) {
   // Ordino per errore assoluto medio vento crescente: la fonte più precisa in cima.
+  // Le fonti con pochi campioni vanno in fondo: altrimenti un errore basso
+  // ottenuto per caso su 2-3 confronti finirebbe in cima alla classifica.
   const righeOrdinate = [...righe].sort((a, b) => {
+    const pochiA = (a.campioni ?? 0) < CAMPIONI_MINIMI_AFFIDABILI;
+    const pochiB = (b.campioni ?? 0) < CAMPIONI_MINIMI_AFFIDABILI;
+    if (pochiA !== pochiB) return pochiA ? 1 : -1;
     const ea = a.erroreAssolutoMedioVentoNodi ?? Infinity;
     const eb = b.erroreAssolutoMedioVentoNodi ?? Infinity;
     return ea - eb;
@@ -317,18 +326,18 @@ function renderTabellaPunto(puntoId, righe) {
 
     return `
       <tr class="${classeRiga}">
-        <td><span class="badge-fonte ${classeFonte}">${NOMI_FONTE[r.sorgente] || r.sorgente}</span></td>
-        <td class="valore-errore">${pochiCampioni ? '<span class="pochi-campioni">insufficiente</span>' : formattaSegno(r.erroreAssolutoMedioVentoNodi) + " kn"}</td>
+        <td><span class="badge-fonte ${classeFonte}">${escapeHtml(NOMI_FONTE[r.sorgente] || r.sorgente)}</span></td>
+        <td class="valore-errore">${pochiCampioni ? '<span class="pochi-campioni">insufficiente</span>' : (typeof r.erroreAssolutoMedioVentoNodi === "number" ? r.erroreAssolutoMedioVentoNodi.toFixed(1) + " kn" : "—")}</td>
         <td class="valore-errore">${formattaSegno(r.erroreMedioVentoNodi)} kn</td>
-        <td class="valore-errore">${r.erroreMedioDirezioneGradi !== null && r.erroreMedioDirezioneGradi !== undefined ? r.erroreMedioDirezioneGradi.toFixed(0) + "°" : "—"}</td>
-        <td class="valore-errore">${r.erroreMedioTemperaturaC !== null && r.erroreMedioTemperaturaC !== undefined ? formattaSegno(r.erroreMedioTemperaturaC) + "°C" : "—"}</td>
+        <td class="valore-errore">${typeof r.erroreMedioDirezioneGradi === "number" ? r.erroreMedioDirezioneGradi.toFixed(0) + "°" : "—"}</td>
+        <td class="valore-errore">${typeof r.erroreMedioTemperaturaC === "number" ? formattaSegno(r.erroreMedioTemperaturaC) + "°C" : "—"}</td>
         <td class="mono" style="color:var(--ink-faint)">${r.campioni ?? 0}</td>
       </tr>`;
   }).join("");
 
   return `
     <div class="pannello-punto">
-      <div class="titolo-punto">${NOMI_PUNTI[puntoId] || puntoId}</div>
+      <div class="titolo-punto">${escapeHtml(NOMI_PUNTI[puntoId] || puntoId)}</div>
       <table>
         <thead>
           <tr>
