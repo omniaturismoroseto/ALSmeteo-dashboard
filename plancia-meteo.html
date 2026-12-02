@@ -1772,6 +1772,14 @@ function apriPannello(intestazione, pannello) {
   intestazione.setAttribute("aria-expanded", "true");
 }
 
+// Errore con il messaggio spiegato dal server (es. "Account non
+// autorizzato"), da mostrare così com'è invece di un generico "Riprova".
+function erroreDalServer(testo) {
+  const errore = new Error(testo || "Errore sconosciuto");
+  errore.daServer = true;
+  return errore;
+}
+
 const URL_ASSISTENTE_PLANCIA = "https://europe-west1-app-segnalazioni-omnia-roseto.cloudfunctions.net/assistentePlancia";
 
 const elToggleAssistente = document.getElementById("assistente-toggle");
@@ -1824,7 +1832,7 @@ elInviaAssistente.addEventListener("click", async () => {
     });
     const datiAssistente = await rispostaAssistente.json();
 
-    if (!rispostaAssistente.ok) throw new Error(datiAssistente.errore || "Errore sconosciuto");
+    if (!rispostaAssistente.ok) throw erroreDalServer(datiAssistente.errore);
 
     msgAttesaAssistente.textContent = datiAssistente.risposta;
     if (datiAssistente.osservazioneRegistrata) msgAttesaAssistente.classList.add("registrato");
@@ -1842,7 +1850,7 @@ elInviaAssistente.addEventListener("click", async () => {
     }
   } catch (errore) {
     console.error(errore);
-    msgAttesaAssistente.textContent = "Errore nel contattare l'assistente. Riprova.";
+    msgAttesaAssistente.textContent = errore.daServer ? errore.message : "Errore nel contattare l'assistente. Riprova.";
     msgAttesaAssistente.classList.add("errore");
   } finally {
     elInviaAssistente.disabled = false;
@@ -1883,7 +1891,7 @@ elInviaMessaggioLidi.addEventListener("click", async () => {
       body: JSON.stringify({ messaggio: testo, conferma: false, allegaRadar }),
     });
     const datiAnteprima = await rispostaAnteprima.json();
-    if (!rispostaAnteprima.ok) throw new Error(datiAnteprima.errore || "Errore sconosciuto");
+    if (!rispostaAnteprima.ok) throw erroreDalServer(datiAnteprima.errore);
 
     if (datiAnteprima.numeroLidi === 0) {
       elStatoMessaggioLidi.textContent = "Nessun lido attivo al momento — messaggio non inviato.";
@@ -1907,7 +1915,7 @@ elInviaMessaggioLidi.addEventListener("click", async () => {
       body: JSON.stringify({ messaggio: testo, conferma: true, allegaRadar }),
     });
     const datiInvio = await rispostaInvio.json();
-    if (!rispostaInvio.ok) throw new Error(datiInvio.errore || "Errore sconosciuto");
+    if (!rispostaInvio.ok) throw erroreDalServer(datiInvio.errore);
 
     if (datiInvio.avviso) {
       elStatoMessaggioLidi.textContent = `⚠️ Inviato a ${testoNumeroLidi(datiInvio.numeroLidi)}, ma ${datiInvio.avviso}`;
@@ -1920,7 +1928,7 @@ elInviaMessaggioLidi.addEventListener("click", async () => {
     elAllegaRadarLidi.checked = false;
   } catch (errore) {
     console.error(errore);
-    elStatoMessaggioLidi.textContent = "Errore nell'invio. Riprova.";
+    elStatoMessaggioLidi.textContent = errore.daServer ? `Invio non riuscito: ${errore.message}` : "Errore nell'invio. Riprova.";
   } finally {
     elInviaMessaggioLidi.disabled = false;
   }
