@@ -692,6 +692,9 @@
   }
 
   .bottone-refresh:hover { border-color: var(--brass-dim); color: var(--brass); }
+  .stato-live .bottone-refresh { padding: 0.2rem 0.55rem; border-radius: 20px; margin-left: 0.3rem; white-space: nowrap; }
+  .bottone-refresh:disabled { opacity: 0.5; cursor: default; }
+  @media (max-width: 520px) { .stato-live .testo-aggiorna { display: none; } }
 
   @media (max-width: 520px) {
     .griglia-punti { grid-template-columns: 1fr 1fr; }
@@ -835,7 +838,7 @@
 <header>
   <div class="titolo-riga">
     <h1><span>Omnia</span> · Plancia</h1>
-    <div class="stato-live"><span class="pallino-live" id="pallino-live"></span><span id="testo-live">connessione...</span></div>
+    <div class="stato-live"><span class="pallino-live" id="pallino-live"></span><span id="testo-live">connessione...</span><button class="bottone-refresh" id="btn-refresh" type="button" aria-label="Aggiorna ora" title="Aggiorna ora">↻<span class="testo-aggiorna"> aggiorna</span></button></div>
   </div>
   <p class="sottotitolo" id="sottotitolo">Roseto degli Abruzzi · Pineto</p>
   <div class="barra-link">
@@ -947,7 +950,6 @@
 
 <footer>
   <span id="footer-info">—</span>
-  <button class="bottone-refresh" id="btn-refresh">↻ aggiorna ora</button>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js" integrity="sha256-dEAdc43T4D7l37O2hBIQ/ixOrYqWDEARykugt4qf2PM=" crossorigin="anonymous"></script>
@@ -1674,8 +1676,11 @@ function inizializzaRadar() {
   const contenitore = document.getElementById("mappa-radar");
   if (!contenitore || typeof L === "undefined") return;
 
-  mappaRadar = L.map("mappa-radar", { zoomControl: false, attributionControl: false, maxZoom: 7, minZoom: 6 }).setView([42.75, 13.8], 7);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { subdomains: "abc", maxZoom: 7, className: "livello-mappa-scuro" }).addTo(mappaRadar);
+  // Zoom fino al 9: RainViewer fornisce la pioggia fino al livello 7
+  // (maxNativeZoom del livello radar), oltre la ingrandisce — un po' sgranata
+  // ma utile per vedere dove cade un rovescio rispetto alla costa.
+  mappaRadar = L.map("mappa-radar", { zoomControl: true, attributionControl: false, maxZoom: 9, minZoom: 6 }).setView([42.75, 13.8], 7);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { subdomains: "abc", maxZoom: 9, className: "livello-mappa-scuro" }).addTo(mappaRadar);
   L.circleMarker([42.68, 14.0], { radius: 5, color: "#2F9E44" }).addTo(mappaRadar).bindTooltip("Roseto/Pineto", { permanent: false, direction: "top", className: "mono" });
 
   // Raggio di copertura delle sentinelle attorno a Roseto — due anelli
@@ -1749,7 +1754,14 @@ function aggiornaFrameRadar() {
     });
 }
 
-document.getElementById("btn-refresh").addEventListener("click", caricaDati);
+// Pulsante "↻ aggiorna" in alto, accanto all'orario del dato: si blocca
+// finché la lettura non è finita, così si vede che sta lavorando e non
+// parte una seconda lettura con un doppio tocco.
+document.getElementById("btn-refresh").addEventListener("click", async (evento) => {
+  const bottone = evento.currentTarget;
+  bottone.disabled = true;
+  try { await caricaDati(); } finally { bottone.disabled = false; }
+});
 
 // --- AUTENTICAZIONE: il contenuto parte solo dopo il login ---------------
 const auth = getAuth(app);
