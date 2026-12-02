@@ -978,7 +978,22 @@ function dataOggiRoma() {
   return formattatore.format(new Date());
 }
 
-const SOGLIA_DATO_VECCHIO_MIN = 30;
+// Soglia "dato vecchio" per fascia oraria — STESSE regole di
+// verificaSaluteSistema.js (repo ALSmeteo-functions), che sul server manda
+// l'allerta Telegram "sistema fermo". Cadenza reale delle rilevazioni
+// (fetchMeteoEnsemble.js): 08-19 ogni 5 min, 05-08 e 19-21 ogni 30 min,
+// 21-05 ogni ora. Le soglie tollerano qualche giro mancato: 20 / 50 / 90 min.
+// I confini sono spostati di 1 minuto come sul server, per non allarmare
+// nel minuto esatto in cui lo scheduler cambia cadenza.
+// Se si cambiano le cadenze nel backend, aggiornare anche qui.
+function sogliaDatoVecchioMinuti(adesso = new Date()) {
+  const [ora, minuti] = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    .format(adesso).split(":").map((v) => parseInt(v, 10));
+  const m = ora * 60 + minuti;
+  if (m >= 8 * 60 + 1 && m <= 19 * 60) return 20;
+  if ((m >= 19 * 60 + 1 && m <= 21 * 60) || (m >= 5 * 60 + 1 && m <= 8 * 60)) return 50;
+  return 90;
+}
 
 function oraRomaDi(istante) {
   const d = new Date(istante);
@@ -996,7 +1011,7 @@ function etaUltimoStatoMinuti() {
 
 function renderAvvisoDatoVecchio() {
   const minuti = etaUltimoStatoMinuti();
-  if (minuti === null || minuti <= SOGLIA_DATO_VECCHIO_MIN) return "";
+  if (minuti === null || minuti <= sogliaDatoVecchioMinuti()) return "";
   return `<div class="banner-eventi"><div class="banner-riga" style="background:var(--flag-rosso-bg); border-color:var(--flag-rosso); color:var(--flag-rosso);">⚠️ Ultima rilevazione delle ${oraRomaDi(ultimoStato.generatoIl)} (${minutiFa(ultimoStato.generatoIl)}): i dati qui sotto potrebbero non essere aggiornati.</div></div>`;
 }
 
@@ -1390,7 +1405,7 @@ function notaComunitaria() {
 function renderTutto() {
   const contenuto = document.getElementById("contenuto");
   if (!ultimoStato) {
-    contenuto.innerHTML = `<div class="messaggio-stato">In attesa della prima rilevazione (le rilevazioni partono ogni giorno dalle 05:00).</div>`;
+    contenuto.innerHTML = `<div class="messaggio-stato">Nessuna rilevazione disponibile al momento (il sistema rileva ogni 5 minuti di giorno e ogni ora di notte).</div>`;
     return;
   }
 
@@ -1499,11 +1514,19 @@ async function caricaDati() {
       ultimoStato = docOggi.data().ultimaRilevazione;
       uvMaxOggiGlobale = docOggi.data().uvMaxOggi ?? null;
     } else {
-      // Nuovo giorno senza ancora una rilevazione (es. dopo mezzanotte con la
-      // plancia rimasta aperta): non continuiamo a mostrare bandiera e dati
-      // di ieri come se fossero attuali.
+      // Appena dopo mezzanotte il documento di oggi non esiste ancora (arriva
+      // col giro notturno delle 00:00). Come fa verificaSaluteSistema.js sul
+      // server, ripieghiamo sull'ultima rilevazione di ieri: la sua età vera
+      // (generatoIl) viene comunque controllata, e se è troppo vecchia la
+      // plancia lo segnala col banner "dato vecchio".
       ultimoStato = null;
       uvMaxOggiGlobale = null;
+      const ieri = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit" })
+        .format(new Date(Date.now() - 24 * 60 * 60 * 1000));
+      const docIeri = await getDoc(doc(db, "meteoGiornaliero", ieri)).catch(() => null);
+      if (docIeri && docIeri.exists() && docIeri.data().ultimaRilevazione) {
+        ultimoStato = docIeri.data().ultimaRilevazione;
+      }
     }
 
     // Nessun orderBy (per evitare indici composti): leggiamo e ordiniamo lato client.
@@ -1515,7 +1538,7 @@ async function caricaDati() {
     // ha prodotto il dato), non l'ora in cui la pagina l'ha letto: se il
     // backend si ferma, il dato invecchia e il pallino diventa giallo.
     const minutiDato = etaUltimoStatoMinuti();
-    const datoVecchio = minutiDato !== null && minutiDato > SOGLIA_DATO_VECCHIO_MIN;
+    const datoVecchio = minutiDato !== null && minutiDato > sogliaDatoVecchioMinuti();
     document.getElementById("testo-live").textContent = ultimoStato
       ? `${datoVecchio ? "⚠ " : ""}dato delle ${oraRomaDi(ultimoStato.generatoIl) ?? "—"}`
       : `letto alle ${oraRoma()}`;
