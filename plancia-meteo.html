@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
 <style>
   :root {
     --bg-abyss: #0A1C24;
@@ -825,6 +825,9 @@
     color: var(--ink-faint);
     margin-top: 0.5rem;
   }
+  .scheda-login button:disabled { opacity: 0.6; cursor: default; }
+  /* Contorno visibile quando si naviga da tastiera (Tab). */
+  a:focus-visible, button:focus-visible, [tabindex]:focus-visible, select:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -848,7 +851,7 @@
 </header>
 
 <div class="pannello-assistente" id="pannello-assistente">
-  <div class="assistente-intestazione" id="assistente-toggle">
+  <div class="assistente-intestazione" id="assistente-toggle" role="button" tabindex="0" aria-expanded="false">
     <h2>💬 Chiedi alla plancia</h2>
     <span class="freccia">▼</span>
   </div>
@@ -863,7 +866,7 @@
 </div>
 
 <div class="pannello-assistente" id="pannello-messaggio-lidi">
-  <div class="assistente-intestazione" id="messaggio-lidi-toggle">
+  <div class="assistente-intestazione" id="messaggio-lidi-toggle" role="button" tabindex="0" aria-expanded="false">
     <h2>📣 Messaggio ai lidi</h2>
     <span class="freccia">▼</span>
   </div>
@@ -884,6 +887,37 @@
   <div id="contenuto">
     <div class="messaggio-stato">Caricamento dati in corso...</div>
   </div>
+  <div class="pannello-radar" id="pannello-radar" style="display:none;">
+      <div class="sezione-titolo"><span>Radar Pioggia Omnia ALS</span></div>
+      <div style="position:relative;">
+        <div id="mappa-radar"></div>
+        <div style="position:absolute; top:10px; right:10px; z-index:500; background:rgba(15,39,51,0.85); border:1px solid var(--brass-dim); border-radius:6px; padding:0.3rem 0.5rem; text-align:center; font-family:'IBM Plex Mono',monospace; color:var(--brass); font-size:0.85rem; font-weight:600; pointer-events:none;">
+          ↑<br><span style="font-size:0.6rem;">N</span>
+        </div>
+        <div id="freccia-vento-radar" style="position:absolute; bottom:10px; left:10px; z-index:500; background:rgba(15,39,51,0.85); border:1px solid var(--brass-dim); border-radius:6px; padding:0.3rem 0.5rem; display:none; align-items:center; gap:0.35rem; font-family:'IBM Plex Mono',monospace; color:#fff; font-size:0.75rem; font-weight:600; pointer-events:none;">
+          <span id="freccia-vento-radar-icona" style="display:inline-block; font-size:1.1rem; line-height:1;">↑</span>
+          <span id="freccia-vento-radar-testo"></span>
+        </div>
+      </div>
+      <div class="radar-controlli">
+        <button class="radar-bottone" id="radar-prev" aria-label="Fotogramma radar precedente">‹</button>
+        <button class="radar-bottone" id="radar-play" aria-label="Avvia o ferma animazione radar">▶</button>
+        <button class="radar-bottone" id="radar-next" aria-label="Fotogramma radar successivo">›</button>
+        <span class="radar-tempo" id="radar-tempo">caricamento radar...</span>
+      </div>
+      <div class="legenda-intensita-pioggia">
+        <div class="barra-legenda-pioggia"></div>
+        <div class="etichette-legenda-pioggia">
+          <span>Leggero</span>
+          <span>Moderato</span>
+          <span>Forte</span>
+          <span>Nubifragio</span>
+        </div>
+      </div>
+      <p class="satellite-nota">Radar RainViewer: le ultime 2 ore sono dato osservato, i fotogrammi in <span style="color:var(--brass)">ottone</span> sono nowcast (previsione a brevissimo termine per estrapolazione del movimento). I cerchi tratteggiati e i puntini color ottone mostrano i raggi di 20 e 40km con le relative sentinelle (8 per anello), più 5 sentinelle a 60km nel quadrante Ovest→Nord, che il sistema monitora per i fronti in avvicinamento — tutto ciò che è già dentro i cerchi o che si forma rapidamente non viene intercettato in anticipo da quel meccanismo.</p>
+      <div id="nota-comunitaria"></div>
+    </div>
+  <div id="contenuto-basso"></div>
 
   <div class="pannello-windy">
     <div class="sezione-titolo"><span>🌬️🌊 Windy — Roseto / Pineto</span></div>
@@ -916,8 +950,8 @@
   <button class="bottone-refresh" id="btn-refresh">↻ aggiorna ora</button>
 </footer>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js" integrity="sha256-dEAdc43T4D7l37O2hBIQ/ixOrYqWDEARykugt4qf2PM=" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import { initializeFirestore, doc, getDoc, collection, getDocs, query, limit } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
@@ -1319,7 +1353,8 @@ function renderBannerEventi(eventi, tendenzeMare, fronti, confrontoEsterno, conf
   if (eventi && eventi.pioggiaInArrivo) {
     righe += `<div class="banner-riga">🌧 Pioggia in arrivo — probabilità fino al ${escapeHtml(eventi.probabilitaPioggiaMaxPerc)}% nelle prossime ore.</div>`;
   }
-  if (eventi && eventi.raffichaInArrivo && eNumero(eventi.rafficaMaxProssimeOreNodi)) {
+  // "raffichaInArrivo" = vecchio nome (refuso) delle rilevazioni salvate prima della correzione nel backend.
+  if (eventi && (eventi.rafficaInArrivo ?? eventi.raffichaInArrivo) && eNumero(eventi.rafficaMaxProssimeOreNodi)) {
     righe += `<div class="banner-riga">💨 Raffiche in arrivo — fino a ${eventi.rafficaMaxProssimeOreNodi.toFixed(0)} nodi nelle prossime ore.</div>`;
   }
   if (tendenzeMare && tendenzeMare.ondeInAumento && eNumero(tendenzeMare.deltaOndeM)) {
@@ -1406,6 +1441,8 @@ function renderTutto() {
   const contenuto = document.getElementById("contenuto");
   if (!ultimoStato) {
     contenuto.innerHTML = `<div class="messaggio-stato">Nessuna rilevazione disponibile al momento (il sistema rileva ogni 5 minuti di giorno e ogni ora di notte).</div>`;
+    document.getElementById("pannello-radar").style.display = "none";
+    document.getElementById("contenuto-basso").innerHTML = "";
     return;
   }
 
@@ -1414,38 +1451,16 @@ function renderTutto() {
     renderBannerEventi(ultimoStato.eventi, ultimoStato.tendenzeMare, ultimoStato.fronti, ultimoStato.confrontoEsterno, ultimoStato.confrontoMeteoAM, ultimoStato.confrontoMareCMEMS) +
     renderPannelloUV(ultimoStato, uvMaxOggiGlobale) +
     renderPunti(ultimoStato) +
-    renderSelettoreEGrafico(ultimoStato) +
-    `<div class="pannello-radar">
-      <div class="sezione-titolo"><span>Radar Pioggia Omnia ALS</span></div>
-      <div style="position:relative;">
-        <div id="mappa-radar"></div>
-        <div style="position:absolute; top:10px; right:10px; z-index:500; background:rgba(15,39,51,0.85); border:1px solid var(--brass-dim); border-radius:6px; padding:0.3rem 0.5rem; text-align:center; font-family:'IBM Plex Mono',monospace; color:var(--brass); font-size:0.85rem; font-weight:600; pointer-events:none;">
-          ↑<br><span style="font-size:0.6rem;">N</span>
-        </div>
-        <div id="freccia-vento-radar" style="position:absolute; bottom:10px; left:10px; z-index:500; background:rgba(15,39,51,0.85); border:1px solid var(--brass-dim); border-radius:6px; padding:0.3rem 0.5rem; display:none; align-items:center; gap:0.35rem; font-family:'IBM Plex Mono',monospace; color:#fff; font-size:0.75rem; font-weight:600; pointer-events:none;">
-          <span id="freccia-vento-radar-icona" style="display:inline-block; font-size:1.1rem; line-height:1;">↑</span>
-          <span id="freccia-vento-radar-testo"></span>
-        </div>
-      </div>
-      <div class="radar-controlli">
-        <button class="radar-bottone" id="radar-prev">‹</button>
-        <button class="radar-bottone" id="radar-play">▶</button>
-        <button class="radar-bottone" id="radar-next">›</button>
-        <span class="radar-tempo" id="radar-tempo">caricamento radar...</span>
-      </div>
-      <div class="legenda-intensita-pioggia">
-        <div class="barra-legenda-pioggia"></div>
-        <div class="etichette-legenda-pioggia">
-          <span>Leggero</span>
-          <span>Moderato</span>
-          <span>Forte</span>
-          <span>Nubifragio</span>
-        </div>
-      </div>
-      <p class="satellite-nota">Radar RainViewer: le ultime 2 ore sono dato osservato, i fotogrammi in <span style="color:var(--brass)">ottone</span> sono nowcast (previsione a brevissimo termine per estrapolazione del movimento). I cerchi tratteggiati e i puntini color ottone mostrano i raggi di 20 e 40km con le relative sentinelle (8 per anello), più 5 sentinelle a 60km nel quadrante Ovest→Nord, che il sistema monitora per i fronti in avvicinamento — tutto ciò che è già dentro i cerchi o che si forma rapidamente non viene intercettato in anticipo da quel meccanismo.</p>
-      ${notaComunitaria()}
-    </div>
-    <div class="pannello-satellite">
+    renderSelettoreEGrafico(ultimoStato);
+
+  // Il radar è un pannello FISSO nella pagina (non ricreato ad ogni
+  // aggiornamento): così zoom, fotogramma e animazione non si perdono ogni
+  // 5 minuti. Qui si aggiornano solo le parti che dipendono dai dati.
+  document.getElementById("pannello-radar").style.display = "block";
+  document.getElementById("nota-comunitaria").innerHTML = notaComunitaria();
+
+  document.getElementById("contenuto-basso").innerHTML =
+    `<div class="pannello-satellite">
       <div class="sezione-titolo"><span>🛰️ Satellite Adriatico centrale</span></div>
       <div class="satellite-wrapper">
         <img
@@ -1485,17 +1500,34 @@ function renderTutto() {
   }
   posizionaPallinoSatelliteRoseto();
 
-  inizializzaRadar();
+  if (!mappaRadar) inizializzaRadar();
+  else mappaRadar.invalidateSize(); // il pannello potrebbe essere stato nascosto
+  aggiornaFrameRadar();
   aggiornaFrecciaVentoSuRadar();
 
-  document.querySelectorAll("[data-punto]").forEach((el) => {
-    el.addEventListener("click", () => {
-      puntoSelezionato = el.getAttribute("data-punto");
-      renderTutto();
-    });
+  // Click (o Invio/Spazio da tastiera) su una scheda o una pillola: cambia
+  // solo la selezione e il grafico, senza ridisegnare tutta la pagina.
+  contenuto.querySelectorAll("[data-punto]").forEach((el) => {
+    const seleziona = () => selezionaPunto(el.getAttribute("data-punto"));
+    el.addEventListener("click", seleziona);
+    if (el.classList.contains("carta-punto")) {
+      el.setAttribute("tabindex", "0");
+      el.setAttribute("role", "button");
+      el.setAttribute("aria-label", `Mostra il grafico del vento per ${el.querySelector(".nome-punto")?.textContent || "questo punto"}`);
+      el.addEventListener("keydown", (evento) => {
+        if (evento.key === "Enter" || evento.key === " ") { evento.preventDefault(); seleziona(); }
+      });
+    }
   });
 
   disegnaGrafico(puntoSelezionato);
+}
+
+function selezionaPunto(puntoId) {
+  puntoSelezionato = puntoId;
+  document.querySelectorAll("#contenuto .carta-punto").forEach((c) => c.classList.toggle("selezionata", c.getAttribute("data-punto") === puntoId));
+  document.querySelectorAll("#selettore-punti .pillola").forEach((b) => b.classList.toggle("attiva", b.getAttribute("data-punto") === puntoId));
+  disegnaGrafico(puntoId);
 }
 
 async function caricaDati() {
@@ -1634,9 +1666,10 @@ function alternaAnimazioneRadar() {
   }
 }
 
+// Creata UNA volta sola (il pannello radar è fisso nella pagina); ad ogni
+// aggiornamento dati si richiama solo aggiornaFrameRadar().
 function inizializzaRadar() {
-  fermaAnimazioneRadar();
-  if (mappaRadar) { mappaRadar.remove(); mappaRadar = null; }
+  if (mappaRadar) return;
 
   const contenitore = document.getElementById("mappa-radar");
   if (!contenitore || typeof L === "undefined") return;
@@ -1687,6 +1720,15 @@ function inizializzaRadar() {
     }).addTo(mappaRadar).bindTooltip("Sentinella 60km", { permanent: false, direction: "top", className: "mono" });
   });
 
+  document.getElementById("radar-play")?.addEventListener("click", alternaAnimazioneRadar);
+  document.getElementById("radar-prev")?.addEventListener("click", () => { fermaAnimazioneRadar(); spostaFrameRadar(-1); });
+  document.getElementById("radar-next")?.addEventListener("click", () => { fermaAnimazioneRadar(); spostaFrameRadar(1); });
+}
+
+// Ricarica l'elenco dei fotogrammi RainViewer (cambia ogni ~10 minuti)
+// senza toccare la mappa: zoom e posizione restano quelli scelti.
+// Se l'animazione è in corso continua; altrimenti mostra l'ultimo osservato.
+function aggiornaFrameRadar() {
   fetch("https://api.rainviewer.com/public/weather-maps.json")
     .then((r) => r.json())
     .then((dati) => {
@@ -1695,16 +1737,16 @@ function inizializzaRadar() {
       const nowcast = dati.radar?.nowcast || [];
       framesRadar = [...passati, ...nowcast];
       numeroFrameNowcastRadar = nowcast.length;
-      mostraFrameRadar(passati.length > 0 ? passati.length - 1 : 0);
+      if (timerAnimazioneRadar) {
+        posizioneAnimazioneRadar = Math.min(posizioneAnimazioneRadar, framesRadar.length - 1);
+      } else {
+        mostraFrameRadar(passati.length > 0 ? passati.length - 1 : 0);
+      }
     })
     .catch(() => {
       const testoTempo = document.getElementById("radar-tempo");
-      if (testoTempo) testoTempo.textContent = "radar non disponibile al momento";
+      if (testoTempo && !framesRadar.length) testoTempo.textContent = "radar non disponibile al momento";
     });
-
-  document.getElementById("radar-play")?.addEventListener("click", alternaAnimazioneRadar);
-  document.getElementById("radar-prev")?.addEventListener("click", () => { fermaAnimazioneRadar(); spostaFrameRadar(-1); });
-  document.getElementById("radar-next")?.addEventListener("click", () => { fermaAnimazioneRadar(); spostaFrameRadar(1); });
 }
 
 document.getElementById("btn-refresh").addEventListener("click", caricaDati);
@@ -1716,11 +1758,25 @@ let intervalloAggiornamento = null;
 setPersistence(auth, browserLocalPersistence).catch(() => {});
 
 // --- ASSISTENTE PLANCIA: pannello domande/osservazioni in linguaggio libero
+// Intestazione dei pannelli a scomparsa: apribile con click, Invio o Spazio,
+// e con aria-expanded aggiornato per i lettori di schermo.
+function rendiPannelloApribile(intestazione, pannello) {
+  const alterna = () => intestazione.setAttribute("aria-expanded", String(pannello.classList.toggle("aperto")));
+  intestazione.addEventListener("click", alterna);
+  intestazione.addEventListener("keydown", (evento) => {
+    if (evento.key === "Enter" || evento.key === " ") { evento.preventDefault(); alterna(); }
+  });
+}
+function apriPannello(intestazione, pannello) {
+  pannello.classList.add("aperto");
+  intestazione.setAttribute("aria-expanded", "true");
+}
+
 const URL_ASSISTENTE_PLANCIA = "https://europe-west1-app-segnalazioni-omnia-roseto.cloudfunctions.net/assistentePlancia";
 
 const elToggleAssistente = document.getElementById("assistente-toggle");
 const elPannelloAssistente = document.getElementById("pannello-assistente");
-elToggleAssistente.addEventListener("click", () => elPannelloAssistente.classList.toggle("aperto"));
+rendiPannelloApribile(elToggleAssistente, elPannelloAssistente);
 
 const elLogAssistente = document.getElementById("assistente-log");
 const elInputAssistente = document.getElementById("assistente-input");
@@ -1779,7 +1835,7 @@ elInviaAssistente.addEventListener("click", async () => {
     // per correggerla — si modifica lì a mano, gratis).
     if (datiAssistente.messaggioLidiProposto && datiAssistente.messaggioLidiProposto.testo) {
       elInputMessaggioLidi.value = datiAssistente.messaggioLidiProposto.testo;
-      elPannelloMessaggioLidi.classList.add("aperto");
+      apriPannello(elToggleMessaggioLidi, elPannelloMessaggioLidi);
       const numeroLidi = datiAssistente.messaggioLidiProposto.numeroLidiAttivi;
       elStatoMessaggioLidi.textContent = `Bozza pronta da rivedere/correggere qui sotto — ${numeroLidi} lid${numeroLidi === 1 ? "o" : "i"} attiv${numeroLidi === 1 ? "o" : "i"} al momento.`;
       elPannelloMessaggioLidi.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1800,7 +1856,7 @@ const URL_MESSAGGIO_LIDI = "https://europe-west1-app-segnalazioni-omnia-roseto.c
 
 const elToggleMessaggioLidi = document.getElementById("messaggio-lidi-toggle");
 const elPannelloMessaggioLidi = document.getElementById("pannello-messaggio-lidi");
-elToggleMessaggioLidi.addEventListener("click", () => elPannelloMessaggioLidi.classList.toggle("aperto"));
+rendiPannelloApribile(elToggleMessaggioLidi, elPannelloMessaggioLidi);
 
 const elInputMessaggioLidi = document.getElementById("messaggio-lidi-input");
 const elInviaMessaggioLidi = document.getElementById("messaggio-lidi-invia");
@@ -1949,16 +2005,32 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
+// Messaggio di errore del login in base al codice Firebase: prima ogni
+// problema (rete assente, troppi tentativi) veniva mostrato come
+// "password errata", mandando fuori strada chi prova ad accedere.
+function messaggioErroreLogin(errore) {
+  const codice = errore && errore.code;
+  if (codice === "auth/network-request-failed") return "Nessuna connessione: controlla la rete e riprova.";
+  if (codice === "auth/too-many-requests") return "Troppi tentativi: attendi qualche minuto e riprova.";
+  if (codice === "auth/user-disabled") return "Questo account è stato disattivato.";
+  if (codice === "auth/invalid-email") return "Indirizzo email non valido.";
+  return "Email o password non corretti.";
+}
+
 document.getElementById("login-bottone").addEventListener("click", async () => {
+  const bottone = document.getElementById("login-bottone");
   const email = document.getElementById("login-email").value.trim();
   const password = document.getElementById("login-password").value;
   const erroreEl = document.getElementById("login-errore");
   erroreEl.textContent = "";
-
+  if (!email || !password) { erroreEl.textContent = "Inserisci email e password."; return; }
+  bottone.disabled = true;
   try {
     await signInWithEmailAndPassword(auth, email, password);
   } catch (errore) {
-    erroreEl.textContent = "Email o password non corretti.";
+    erroreEl.textContent = messaggioErroreLogin(errore);
+  } finally {
+    bottone.disabled = false;
   }
 });
 
