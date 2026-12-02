@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0A1C24">
 <link rel="apple-touch-icon" href="icona-192.png">
@@ -86,11 +86,18 @@
     font-family: 'Space Grotesk', sans-serif; font-size: 0.9rem; padding: 0.7rem 0.9rem; border-radius: 8px; margin-bottom: 0.7rem;
   }
   .scheda-login input:focus { outline: none; border-color: var(--brass); }
+  .scheda-login button:disabled { opacity: 0.6; cursor: default; }
   .scheda-login button {
     width: 100%; background: var(--brass); color: #1A1206; border: none; font-family: 'Space Grotesk', sans-serif;
     font-weight: 600; font-size: 0.9rem; padding: 0.75rem; border-radius: 8px; cursor: pointer; margin-top: 0.4rem;
   }
   .login-errore { color: var(--flag-rosso) !important; font-size: 0.75rem !important; margin: 0.8rem 0 0 !important; min-height: 1em; }
+  .barra-link .link-esci {
+    background: transparent; color: var(--ink-muted); font-family: inherit; font-size: 0.68rem; padding: 0.32rem 0.65rem;
+    border: 1px solid var(--line); border-radius: 20px; white-space: nowrap; flex-shrink: 0; cursor: pointer; margin-left: auto;
+  }
+  /* Contorno visibile quando si naviga da tastiera (Tab). */
+  a:focus-visible, button:focus-visible, [tabindex]:focus-visible, select:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -107,6 +114,7 @@
       <a href="osservazione-manuale.html">+ osservazione</a>
       <a href="gestione-lidi.html">🏖️ lidi</a>
       <a href="croazia.html">🇭🇷 croazia</a>
+      <button type="button" class="link-esci" id="btn-esci">esci</button>
     </div>
   </div>
 </header>
@@ -144,7 +152,7 @@
   </div>
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import { initializeFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
@@ -217,8 +225,12 @@ function iconaVento(direzioneGradi, ventoNodi) {
   });
 }
 
+function escapeHtml(valore) {
+  return String(valore ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
 function formattaValore(valore, unita, decimali = 1) {
-  if (valore === null || valore === undefined) return "n/d";
+  if (typeof valore !== "number" || !Number.isFinite(valore)) return "n/d";
   return `${valore.toFixed(decimali)}${unita}`;
 }
 
@@ -238,8 +250,8 @@ async function caricaGriglia() {
     didascalia.textContent = `Ultimo aggiornamento: ${oraAggiornamento} — ${dati.punti.length} punti.`;
 
     contenitoreLista.innerHTML = dati.punti.map((p) => `
-      <div class="scheda-punto" data-lat="${p.lat}" data-lon="${p.lon}" data-nome="${p.nome}">
-        <div class="nome-punto">${p.nome}</div>
+      <div class="scheda-punto" role="button" tabindex="0" data-lat="${p.lat}" data-lon="${p.lon}" data-nome="${escapeHtml(p.nome)}">
+        <div class="nome-punto">${escapeHtml(p.nome)}</div>
         <div class="riga-dato"><span>Vento</span><span>${formattaValore(p.ventoNodi, " kn")}</span></div>
         <div class="riga-dato"><span>Onda</span><span>${formattaValore(p.altezzaOndaM, " m")}</span></div>
         <div class="riga-dato"><span>Corrente</span><span>${formattaValore(p.correnteNodi, " kn")}</span></div>
@@ -250,10 +262,10 @@ async function caricaGriglia() {
     dati.punti.forEach((p) => {
       if (p.lat === undefined || p.lon === undefined) return;
       const rigaDHMZ = p.osservatoDHMZ
-        ? `<br><span style="color:#C99B4A;">📡 DHMZ osservato: ${formattaValore(p.osservatoDHMZ.ventoNodi, " kn")} da ${p.osservatoDHMZ.direzioneTesto || "n/d"}${p.osservatoDHMZ.temperaturaC !== null ? ", " + p.osservatoDHMZ.temperaturaC.toFixed(1) + "°C" : ""}</span>`
+        ? `<br><span style="color:#C99B4A;">📡 DHMZ osservato: ${formattaValore(p.osservatoDHMZ.ventoNodi, " kn")} da ${escapeHtml(p.osservatoDHMZ.direzioneTesto || "n/d")}${typeof p.osservatoDHMZ.temperaturaC === "number" ? ", " + p.osservatoDHMZ.temperaturaC.toFixed(1) + "°C" : ""}</span>`
         : "";
       const popup = `
-        <b>${p.nome}</b><br>
+        <b>${escapeHtml(p.nome)}</b><br>
         Vento: ${formattaValore(p.ventoNodi, " kn")} · Raffica: ${formattaValore(p.rafficaNodi, " kn")}<br>
         Onda: ${formattaValore(p.altezzaOndaM, " m")} (${formattaValore(p.periodoOndaS, "s", 0)})<br>
         Corrente: ${formattaValore(p.correnteNodi, " kn")}<br>
@@ -265,6 +277,9 @@ async function caricaGriglia() {
     });
 
     contenitoreLista.querySelectorAll(".scheda-punto").forEach((scheda) => {
+      scheda.addEventListener("keydown", (evento) => {
+        if (evento.key === "Enter" || evento.key === " ") { evento.preventDefault(); scheda.click(); }
+      });
       scheda.addEventListener("click", () => {
         const lat = parseFloat(scheda.getAttribute("data-lat"));
         const lon = parseFloat(scheda.getAttribute("data-lon"));
@@ -272,7 +287,7 @@ async function caricaGriglia() {
       });
     });
   } catch (errore) {
-    contenitoreLista.innerHTML = `<div class="messaggio-stato">Errore nel caricamento: ${errore.message}</div>`;
+    contenitoreLista.innerHTML = `<div class="messaggio-stato">Errore nel caricamento: ${escapeHtml(errore.message)}</div>`;
   }
 }
 
@@ -287,21 +302,40 @@ onAuthStateChanged(auth, (utente) => {
   }
 });
 
+// Messaggio di errore del login in base al codice Firebase: prima ogni
+// problema (rete assente, troppi tentativi) veniva mostrato come
+// "password errata", mandando fuori strada chi prova ad accedere.
+function messaggioErroreLogin(errore) {
+  const codice = errore && errore.code;
+  if (codice === "auth/network-request-failed") return "Nessuna connessione: controlla la rete e riprova.";
+  if (codice === "auth/too-many-requests") return "Troppi tentativi: attendi qualche minuto e riprova.";
+  if (codice === "auth/user-disabled") return "Questo account è stato disattivato.";
+  if (codice === "auth/invalid-email") return "Indirizzo email non valido.";
+  return "Email o password non corretti.";
+}
+
 document.getElementById("login-bottone").addEventListener("click", async () => {
+  const bottone = document.getElementById("login-bottone");
   const email = document.getElementById("login-email").value.trim();
   const password = document.getElementById("login-password").value;
   const erroreEl = document.getElementById("login-errore");
   erroreEl.textContent = "";
+  if (!email || !password) { erroreEl.textContent = "Inserisci email e password."; return; }
+  bottone.disabled = true;
   try {
     await signInWithEmailAndPassword(auth, email, password);
   } catch (errore) {
-    erroreEl.textContent = "Email o password non corretti.";
+    erroreEl.textContent = messaggioErroreLogin(errore);
+  } finally {
+    bottone.disabled = false;
   }
 });
 
 document.getElementById("login-password").addEventListener("keydown", (evento) => {
   if (evento.key === "Enter") document.getElementById("login-bottone").click();
 });
+
+document.getElementById("btn-esci")?.addEventListener("click", () => signOut(auth));
 
 // --- NAV SCORREVOLE: nasconde la sfumatura a destra a fine scroll ---------
 (() => {

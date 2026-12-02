@@ -221,6 +221,13 @@
     margin: 0.8rem 0 0 !important;
     min-height: 1em;
   }
+  .barra-link .link-esci {
+    background: transparent; color: var(--ink-muted); font-family: inherit; font-size: 0.68rem; padding: 0.32rem 0.65rem;
+    border: 1px solid var(--line); border-radius: 20px; white-space: nowrap; flex-shrink: 0; cursor: pointer; margin-left: auto;
+  }
+  .scheda-login button:disabled { opacity: 0.6; cursor: default; }
+  /* Contorno visibile quando si naviga da tastiera (Tab). */
+  a:focus-visible, button:focus-visible, [tabindex]:focus-visible, select:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -236,6 +243,8 @@
       <a href="storico-meteo.html">📅 storico</a>
       <a href="osservazione-manuale.html">+ osservazione</a>
       <a href="gestione-lidi.html">🏖️ lidi</a>
+      <a href="croazia.html">🇭🇷 croazia</a>
+      <button type="button" class="link-esci" id="btn-esci">esci</button>
     </div>
   </div>
 </header>
@@ -296,15 +305,24 @@ const NOMI_FONTE = {
 
 const CAMPIONI_MINIMI_AFFIDABILI = 15;
 
+function escapeHtml(valore) {
+  return String(valore ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
 function formattaSegno(valore, decimali = 1) {
-  if (valore === null || valore === undefined) return "—";
+  if (typeof valore !== "number" || !Number.isFinite(valore)) return "—";
   const segno = valore > 0 ? "+" : "";
   return `${segno}${valore.toFixed(decimali)}`;
 }
 
 function renderTabellaPunto(puntoId, righe) {
   // Ordino per errore assoluto medio vento crescente: la fonte più precisa in cima.
+  // Le fonti con pochi campioni vanno in fondo: altrimenti un errore basso
+  // ottenuto per caso su 2-3 confronti finirebbe in cima alla classifica.
   const righeOrdinate = [...righe].sort((a, b) => {
+    const pochiA = (a.campioni ?? 0) < CAMPIONI_MINIMI_AFFIDABILI;
+    const pochiB = (b.campioni ?? 0) < CAMPIONI_MINIMI_AFFIDABILI;
+    if (pochiA !== pochiB) return pochiA ? 1 : -1;
     const ea = a.erroreAssolutoMedioVentoNodi ?? Infinity;
     const eb = b.erroreAssolutoMedioVentoNodi ?? Infinity;
     return ea - eb;
@@ -317,18 +335,18 @@ function renderTabellaPunto(puntoId, righe) {
 
     return `
       <tr class="${classeRiga}">
-        <td><span class="badge-fonte ${classeFonte}">${NOMI_FONTE[r.sorgente] || r.sorgente}</span></td>
-        <td class="valore-errore">${pochiCampioni ? '<span class="pochi-campioni">insufficiente</span>' : formattaSegno(r.erroreAssolutoMedioVentoNodi) + " kn"}</td>
+        <td><span class="badge-fonte ${classeFonte}">${escapeHtml(NOMI_FONTE[r.sorgente] || r.sorgente)}</span></td>
+        <td class="valore-errore">${pochiCampioni ? '<span class="pochi-campioni">insufficiente</span>' : (typeof r.erroreAssolutoMedioVentoNodi === "number" ? r.erroreAssolutoMedioVentoNodi.toFixed(1) + " kn" : "—")}</td>
         <td class="valore-errore">${formattaSegno(r.erroreMedioVentoNodi)} kn</td>
-        <td class="valore-errore">${r.erroreMedioDirezioneGradi !== null && r.erroreMedioDirezioneGradi !== undefined ? r.erroreMedioDirezioneGradi.toFixed(0) + "°" : "—"}</td>
-        <td class="valore-errore">${r.erroreMedioTemperaturaC !== null && r.erroreMedioTemperaturaC !== undefined ? formattaSegno(r.erroreMedioTemperaturaC) + "°C" : "—"}</td>
+        <td class="valore-errore">${typeof r.erroreMedioDirezioneGradi === "number" ? r.erroreMedioDirezioneGradi.toFixed(0) + "°" : "—"}</td>
+        <td class="valore-errore">${typeof r.erroreMedioTemperaturaC === "number" ? formattaSegno(r.erroreMedioTemperaturaC) + "°C" : "—"}</td>
         <td class="mono" style="color:var(--ink-faint)">${r.campioni ?? 0}</td>
       </tr>`;
   }).join("");
 
   return `
     <div class="pannello-punto">
-      <div class="titolo-punto">${NOMI_PUNTI[puntoId] || puntoId}</div>
+      <div class="titolo-punto">${escapeHtml(NOMI_PUNTI[puntoId] || puntoId)}</div>
       <table>
         <thead>
           <tr>
@@ -390,21 +408,40 @@ onAuthStateChanged(auth, (utente) => {
   if (utente) caricaCalibrazione();
 });
 
+// Messaggio di errore del login in base al codice Firebase: prima ogni
+// problema (rete assente, troppi tentativi) veniva mostrato come
+// "password errata", mandando fuori strada chi prova ad accedere.
+function messaggioErroreLogin(errore) {
+  const codice = errore && errore.code;
+  if (codice === "auth/network-request-failed") return "Nessuna connessione: controlla la rete e riprova.";
+  if (codice === "auth/too-many-requests") return "Troppi tentativi: attendi qualche minuto e riprova.";
+  if (codice === "auth/user-disabled") return "Questo account è stato disattivato.";
+  if (codice === "auth/invalid-email") return "Indirizzo email non valido.";
+  return "Email o password non corretti.";
+}
+
 document.getElementById("login-bottone").addEventListener("click", async () => {
+  const bottone = document.getElementById("login-bottone");
   const email = document.getElementById("login-email").value.trim();
   const password = document.getElementById("login-password").value;
   const erroreEl = document.getElementById("login-errore");
   erroreEl.textContent = "";
+  if (!email || !password) { erroreEl.textContent = "Inserisci email e password."; return; }
+  bottone.disabled = true;
   try {
     await signInWithEmailAndPassword(auth, email, password);
   } catch (errore) {
-    erroreEl.textContent = "Email o password non corretti.";
+    erroreEl.textContent = messaggioErroreLogin(errore);
+  } finally {
+    bottone.disabled = false;
   }
 });
 
 document.getElementById("login-password").addEventListener("keydown", (evento) => {
   if (evento.key === "Enter") document.getElementById("login-bottone").click();
 });
+
+document.getElementById("btn-esci")?.addEventListener("click", () => signOut(auth));
 
 // --- NAV SCORREVOLE: nasconde la sfumatura a destra a fine scroll ---------
 (() => {

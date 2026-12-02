@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
 <style>
   :root {
     --bg-abyss: #0A1C24;
@@ -247,6 +247,7 @@
     border: 1px solid var(--line); background: var(--bg-panel-raised); color: var(--ink); font-size: 0.9rem;
   }
   .scheda-login input:focus { outline: none; border-color: var(--brass); }
+  .scheda-login button:disabled { opacity: 0.6; cursor: default; }
   .scheda-login button {
     width: 100%; padding: 0.65rem; border-radius: 8px; border: none; background: var(--brass);
     color: var(--bg-abyss); font-weight: 600; cursor: pointer; font-size: 0.9rem;
@@ -255,6 +256,12 @@
 
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
   @media (max-width: 560px) { #mappa-previsione { height: 360px; } }
+  .barra-link .link-esci {
+    background: transparent; color: var(--ink-muted); font-family: inherit; font-size: 0.68rem; padding: 0.32rem 0.65rem;
+    border: 1px solid var(--line); border-radius: 20px; white-space: nowrap; flex-shrink: 0; cursor: pointer; margin-left: auto;
+  }
+  /* Contorno visibile quando si naviga da tastiera (Tab). */
+  a:focus-visible, button:focus-visible, [tabindex]:focus-visible, select:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -281,6 +288,8 @@
       <a href="calibrazione-meteo.html">📊 calibrazione</a>
       <a href="osservazione-manuale.html">+ osservazione</a>
       <a href="gestione-lidi.html">🏖️ lidi</a>
+      <a href="croazia.html">🇭🇷 croazia</a>
+      <button type="button" class="link-esci" id="btn-esci">esci</button>
     </div>
   </div>
 </header>
@@ -309,7 +318,7 @@
     </div>
     <p class="nota-disclaimer" id="nota-campo" style="margin-top:0.3rem;">Campo interpolato tra i punti reali lungo la costa adriatica (dall'Istria al Salento) — non un dato di modello a griglia. Zoomabile su tutta Italia: il colore compare solo entro un raggio ragionevole da un punto reale, niente colore "inventato" lontano dalla costa (es. Tirreno, entroterra) o dove non abbiamo dati.</p>
     <div class="legenda">
-      <div id="nota-legenda-generica">Il colore della mappa segue la scala qui sopra · seleziona un punto qui sotto per il dettaglio numerico e il grafico</div>
+      <div id="nota-legenda-generica">Il colore della mappa segue la scala qui sopra · il dettaglio ora per ora di Roseto è nella tabella qui sotto</div>
     </div>
   </div>
 
@@ -331,11 +340,11 @@
 
 <div id="stato-iniziale" class="stato-caricamento">Accedi per caricare la previsione…</div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import { initializeFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDcLeex_9o0BqgAs2lEEXTiVYG_zRSiXQA",
@@ -1228,12 +1237,12 @@ function aggiornaLegendaCampo() {
     unita.textContent = "kt";
     barra.style.background = "linear-gradient(90deg, #3d4ea1, #2f80b0, #2fae7a, #8ec73f, #e8c93c, #e2723a, #b93c96)";
     etichette.innerHTML = "<span>0</span><span>5</span><span>10</span><span>20</span><span>30</span><span>40</span><span>60+</span>";
-    notaGenerica.textContent = "Il colore segue l'intensità del vento · le particelle mostrano dove soffia · seleziona un punto qui sotto per il dettaglio";
+    notaGenerica.textContent = "Il colore segue l'intensità del vento · le particelle mostrano dove soffia · dettaglio ora per ora di Roseto nella tabella qui sotto";
   } else {
     unita.textContent = "m";
     barra.style.background = "linear-gradient(90deg, #3d4ea1, #2f80b0, #2fae7a, #8ec73f, #e8c93c, #e2723a, #b93c96)";
     etichette.innerHTML = "<span>0</span><span>0.3</span><span>0.6</span><span>1</span><span>1.5</span><span>2.5</span><span>4+</span>";
-    notaGenerica.textContent = "Il colore segue l'altezza dell'onda · le particelle mostrano la corrente (grandezza diversa dall'onda, non scorre nella stessa direzione) · seleziona un punto qui sotto per il dettaglio";
+    notaGenerica.textContent = "Il colore segue l'altezza dell'onda · le particelle mostrano la corrente (grandezza diversa dall'onda, non scorre nella stessa direzione) · dettaglio ora per ora di Roseto nella tabella qui sotto";
   }
 }
 
@@ -1274,17 +1283,40 @@ onAuthStateChanged(auth, (utente) => {
 
 setPersistence(auth, browserLocalPersistence);
 
+// Messaggio di errore del login in base al codice Firebase: prima ogni
+// problema (rete assente, troppi tentativi) veniva mostrato come
+// "password errata", mandando fuori strada chi prova ad accedere.
+function messaggioErroreLogin(errore) {
+  const codice = errore && errore.code;
+  if (codice === "auth/network-request-failed") return "Nessuna connessione: controlla la rete e riprova.";
+  if (codice === "auth/too-many-requests") return "Troppi tentativi: attendi qualche minuto e riprova.";
+  if (codice === "auth/user-disabled") return "Questo account è stato disattivato.";
+  if (codice === "auth/invalid-email") return "Indirizzo email non valido.";
+  return "Email o password non corretti.";
+}
+
 document.getElementById("login-bottone").addEventListener("click", async () => {
+  const bottone = document.getElementById("login-bottone");
   const email = document.getElementById("login-email").value.trim();
   const password = document.getElementById("login-password").value;
-  const errore = document.getElementById("login-errore");
-  errore.textContent = "";
+  const erroreEl = document.getElementById("login-errore");
+  erroreEl.textContent = "";
+  if (!email || !password) { erroreEl.textContent = "Inserisci email e password."; return; }
+  bottone.disabled = true;
   try {
     await signInWithEmailAndPassword(auth, email, password);
-  } catch (err) {
-    errore.textContent = "Accesso non riuscito — controlla email e password.";
+  } catch (errore) {
+    erroreEl.textContent = messaggioErroreLogin(errore);
+  } finally {
+    bottone.disabled = false;
   }
 });
+
+document.getElementById("login-password").addEventListener("keydown", (evento) => {
+  if (evento.key === "Enter") document.getElementById("login-bottone").click();
+});
+
+document.getElementById("btn-esci")?.addEventListener("click", () => signOut(auth));
 
 // --- NAV SCORREVOLE: nasconde la sfumatura a destra a fine scroll ---------
 (() => {
