@@ -693,7 +693,13 @@
 
   .bottone-refresh:hover { border-color: var(--brass-dim); color: var(--brass); }
   .stato-live .bottone-refresh { padding: 0.2rem 0.55rem; border-radius: 20px; margin-left: 0.3rem; white-space: nowrap; }
-  .bottone-refresh:disabled { opacity: 0.5; cursor: default; }
+  .bottone-refresh:disabled { cursor: default; }
+  .bottone-refresh .icona-aggiorna { display: inline-block; }
+  .bottone-refresh.in-corso { color: var(--brass); border-color: var(--brass-dim); }
+  .bottone-refresh.in-corso .icona-aggiorna { animation: gira-aggiorna 0.8s linear infinite; }
+  .bottone-refresh.esito-ok { color: var(--flag-verde); border-color: var(--flag-verde); }
+  .bottone-refresh.esito-errore { color: var(--flag-rosso); border-color: var(--flag-rosso); }
+  @keyframes gira-aggiorna { to { transform: rotate(360deg); } }
   @media (max-width: 520px) { .stato-live .testo-aggiorna { display: none; } }
 
   @media (max-width: 520px) {
@@ -838,7 +844,7 @@
 <header>
   <div class="titolo-riga">
     <h1><span>Omnia</span> · Plancia</h1>
-    <div class="stato-live"><span class="pallino-live" id="pallino-live"></span><span id="testo-live">connessione...</span><button class="bottone-refresh" id="btn-refresh" type="button" aria-label="Aggiorna ora" title="Aggiorna ora">↻<span class="testo-aggiorna"> aggiorna</span></button></div>
+    <div class="stato-live"><span class="pallino-live" id="pallino-live"></span><span id="testo-live">connessione...</span><button class="bottone-refresh" id="btn-refresh" type="button" aria-label="Aggiorna ora" title="Aggiorna ora"><span class="icona-aggiorna">↻</span><span class="testo-aggiorna"> aggiorna</span></button></div>
   </div>
   <p class="sottotitolo" id="sottotitolo">Roseto degli Abruzzi · Pineto</p>
   <div class="barra-link">
@@ -1532,8 +1538,11 @@ function selezionaPunto(puntoId) {
   disegnaGrafico(puntoId);
 }
 
+// Restituisce true se la lettura è riuscita, false se c'è stato un errore
+// di connessione (usato dal pulsante "aggiorna" per dare un riscontro).
 async function caricaDati() {
   const oggi = dataOggiRoma();
+  let riuscito = true;
 
   try {
     const [docOggi, rilevazioniSnap, docStazione, docPubbliche, docGriglia] = await Promise.all([
@@ -1615,9 +1624,11 @@ async function caricaDati() {
     console.error(errore);
     document.getElementById("testo-live").textContent = "errore di connessione";
     document.getElementById("pallino-live").style.background = "#E0393E";
+    riuscito = false;
   }
 
   renderTutto();
+  return riuscito;
 }
 
 // --- RADAR PIOGGIA (RainViewer) --------------------------------------------
@@ -1754,13 +1765,55 @@ function aggiornaFrameRadar() {
     });
 }
 
-// Pulsante "↻ aggiorna" in alto, accanto all'orario del dato: si blocca
-// finché la lettura non è finita, così si vede che sta lavorando e non
-// parte una seconda lettura con un doppio tocco.
-document.getElementById("btn-refresh").addEventListener("click", async (evento) => {
-  const bottone = evento.currentTarget;
-  bottone.disabled = true;
-  try { await caricaDati(); } finally { bottone.disabled = false; }
+// Pulsante "↻ aggiorna" in alto, accanto all'orario del dato. La lettura
+// dura una frazione di secondo e spesso non porta dati nuovi (le rilevazioni
+// arrivano ogni 5 minuti di giorno, ogni ora di sera/notte), quindi senza un
+// riscontro sembrava che il pulsante non facesse nulla. Ora: l'icona gira
+// mentre legge, poi per 3 secondi mostra l'esito (✓ dato nuovo / ✓ già
+// aggiornato / ⚠ errore). Su schermo stretto si vede solo l'icona ✓ o ⚠.
+const bottoneAggiorna = document.getElementById("btn-refresh");
+const iconaAggiorna = bottoneAggiorna.querySelector(".icona-aggiorna");
+const testoAggiorna = bottoneAggiorna.querySelector(".testo-aggiorna");
+let timerEsitoAggiorna = null;
+
+function ripristinaBottoneAggiorna() {
+  bottoneAggiorna.classList.remove("in-corso", "esito-ok", "esito-errore");
+  iconaAggiorna.textContent = "↻";
+  testoAggiorna.textContent = " aggiorna";
+  bottoneAggiorna.title = "Aggiorna ora";
+}
+
+bottoneAggiorna.addEventListener("click", async () => {
+  clearTimeout(timerEsitoAggiorna);
+  ripristinaBottoneAggiorna();
+  const datoPrima = ultimoStato?.generatoIl ?? null;
+  const inizio = Date.now();
+  bottoneAggiorna.disabled = true;
+  bottoneAggiorna.classList.add("in-corso");
+  testoAggiorna.textContent = " aggiorno…";
+
+  let riuscito = false;
+  try {
+    riuscito = await caricaDati();
+  } finally {
+    // Tempo minimo, altrimenti la rotazione non si vedrebbe nemmeno.
+    const attesaMinima = 700 - (Date.now() - inizio);
+    if (attesaMinima > 0) await new Promise((risolvi) => setTimeout(risolvi, attesaMinima));
+    bottoneAggiorna.classList.remove("in-corso");
+    bottoneAggiorna.disabled = false;
+  }
+
+  const datoNuovo = (ultimoStato?.generatoIl ?? null) !== datoPrima;
+  const esito = !riuscito
+    ? { icona: "⚠", testo: " errore", classe: "esito-errore", titolo: "Aggiornamento non riuscito: controlla la connessione" }
+    : datoNuovo
+      ? { icona: "✓", testo: " dato nuovo", classe: "esito-ok", titolo: "Arrivata una rilevazione nuova" }
+      : { icona: "✓", testo: " già aggiornato", classe: "esito-ok", titolo: "Nessuna rilevazione più recente di quella mostrata" };
+  iconaAggiorna.textContent = esito.icona;
+  testoAggiorna.textContent = esito.testo;
+  bottoneAggiorna.classList.add(esito.classe);
+  bottoneAggiorna.title = esito.titolo;
+  timerEsitoAggiorna = setTimeout(ripristinaBottoneAggiorna, 3000);
 });
 
 // --- AUTENTICAZIONE: il contenuto parte solo dopo il login ---------------
