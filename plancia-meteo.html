@@ -800,6 +800,9 @@
     color: var(--ink);
   }
 
+  .assistente-msg code { font-family: 'IBM Plex Mono', monospace; font-size: 0.85em; background: rgba(0,0,0,0.25); padding: 0.05rem 0.3rem; border-radius: 4px; }
+  .assistente-msg strong { color: var(--ink); font-weight: 700; }
+
   .assistente-msg.bot {
     background: var(--bg-panel-raised-2);
     align-self: flex-start;
@@ -1062,6 +1065,32 @@ let uvMaxOggiGlobale = null;
 // direzioni dei fronti...) prima di inserirli con innerHTML.
 function escapeHtml(valore) {
   return String(valore ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// Formattazione in stile WhatsApp nelle risposte dell'assistente:
+// *grassetto*, _corsivo_, ~barrato~, ```monospaziato``` (e, per sicurezza,
+// anche il vecchio **grassetto** Markdown). Il testo viene PRIMA reso sicuro
+// con escapeHtml e solo dopo si aggiungono i tag, quindi nessun HTML
+// arrivato dal modello o dal web può finire nella pagina. Un simbolo conta
+// solo se "abbraccia" una parola: non tocca roseto_nord, 3*4 o 10:00~11:00.
+function formattaStileWhatsApp(testo) {
+  let html = escapeHtml(testo);
+  const blocchi = [];
+  html = html.replace(/```([\s\S]+?)```/g, (_, codice) => {
+    blocchi.push(`<code>${codice}</code>`);
+    return `\u0000${blocchi.length - 1}\u0000`;
+  });
+  const prima = "(^|[\\s(\\[\"'«“—–-])";
+  const dopo = "(?=$|[\\s.,;:!?)\\]\"'»”—–-])";
+  const segno = (s, tag) => {
+    const e = s.replace(/[*_~]/g, "\\$&");
+    html = html.replace(new RegExp(`${prima}${e}(?!\\s)([^\\n]*?[^\\s${e.slice(-1) === "*" ? "*" : e.slice(-1)}])${e}${dopo}`, "g"), `$1<${tag}>$2</${tag}>`);
+  };
+  segno("**", "strong");
+  segno("*", "strong");
+  segno("_", "em");
+  segno("~", "s");
+  return html.replace(/\u0000(\d+)\u0000/g, (_, i) => blocchi[Number(i)]);
 }
 
 // true solo per numeri veri: protegge le chiamate a .toFixed() da campi
@@ -2026,7 +2055,7 @@ elInviaAssistente.addEventListener("click", async () => {
 
     if (!rispostaAssistente.ok) throw erroreDalServer(datiAssistente.errore);
 
-    msgAttesaAssistente.textContent = datiAssistente.risposta;
+    msgAttesaAssistente.innerHTML = formattaStileWhatsApp(datiAssistente.risposta);
     if (datiAssistente.osservazioneRegistrata) msgAttesaAssistente.classList.add("registrato");
     storicoChatAssistente = datiAssistente.storicoAggiornato || storicoChatAssistente;
 
