@@ -672,7 +672,7 @@
   .bottone-refresh.esito-ok { color: var(--flag-verde); border-color: var(--flag-verde); }
   .bottone-refresh.esito-errore { color: var(--flag-rosso); border-color: var(--flag-rosso); }
   @keyframes gira-aggiorna { to { transform: rotate(360deg); } }
-  @media (max-width: 520px) { .stato-live .testo-aggiorna { display: none; } }
+  @media (max-width: 520px) { .stato-live .testo-aggiorna, .stato-live .solo-schermo-largo { display: none; } }
 
   /* Telefono: una scheda per riga, larga, con bussola a sinistra e valori a
      destra (su due colonne i nomi andavano a capo e i valori si spezzavano). */
@@ -722,7 +722,8 @@
 
   /* --- Azioni: assistente e messaggio ai lidi ---------------------------- */
   .riga-azioni { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; align-items: start; margin-bottom: 2rem; }
-  .riga-azioni .pannello-assistente { margin: 0; }
+  .riga-azioni .pannello-assistente { margin: 0; scroll-margin-top: 8.5rem; } /* non finire sotto l'intestazione fissa */
+  .stato-live .bottone-azione-alto { padding: 0.2rem 0.45rem; border-radius: 20px; font-size: 0.85rem; line-height: 1.2; }
   @media (max-width: 760px) { .riga-azioni { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; } }
 
   /* --- Note "Come leggerlo" ---------------------------------------------- */
@@ -869,7 +870,7 @@
 <header>
   <div class="titolo-riga">
     <h1><span>Omnia</span> · Plancia</h1>
-    <div class="stato-live"><span class="pallino-live" id="pallino-live"></span><span id="testo-live">connessione...</span><button class="bottone-refresh" id="btn-refresh" type="button" aria-label="Aggiorna ora" title="Aggiorna ora"><span class="icona-aggiorna">↻</span><span class="testo-aggiorna"> aggiorna</span></button></div>
+    <div class="stato-live"><span class="pallino-live" id="pallino-live"></span><span id="testo-live">connessione...</span><button class="bottone-refresh bottone-azione-alto" id="btn-apri-assistente" type="button" aria-label="Chiedi alla plancia" title="Chiedi alla plancia">💬</button><button class="bottone-refresh bottone-azione-alto" id="btn-apri-messaggio" type="button" aria-label="Messaggio ai lidi" title="Messaggio ai lidi">📣</button><button class="bottone-refresh" id="btn-refresh" type="button" aria-label="Aggiorna ora" title="Aggiorna ora"><span class="icona-aggiorna">↻</span><span class="testo-aggiorna"> aggiorna</span></button></div>
   </div>
   <p class="sottotitolo" id="sottotitolo">Roseto degli Abruzzi · Pineto</p>
   <div class="barra-link">
@@ -1658,9 +1659,11 @@ async function caricaDati() {
     // backend si ferma, il dato invecchia e il pallino diventa giallo.
     const minutiDato = etaUltimoStatoMinuti();
     const datoVecchio = minutiDato !== null && minutiDato > sogliaDatoVecchioMinuti();
-    document.getElementById("testo-live").textContent = ultimoStato
-      ? `${datoVecchio ? "⚠ " : ""}dato delle ${oraRomaDi(ultimoStato.generatoIl) ?? "—"}`
-      : `letto alle ${oraRoma()}`;
+    // Su schermo stretto "dato delle" si nasconde e resta solo l'orario,
+    // per lasciare spazio al titolo e ai pulsanti 💬 📣 ↻.
+    document.getElementById("testo-live").innerHTML = ultimoStato
+      ? `${datoVecchio ? "⚠ " : ""}<span class="solo-schermo-largo">dato delle </span>${oraRomaDi(ultimoStato.generatoIl) ?? "—"}`
+      : `<span class="solo-schermo-largo">letto alle </span>${oraRoma()}`;
     document.getElementById("pallino-live").style.background = datoVecchio ? "var(--flag-giallo)" : "";
     document.getElementById("footer-info").textContent = `${rilevazioniOggi.length} rilevazioni oggi · dati Open-Meteo (ensemble 5 modelli)`;
 
@@ -2012,6 +2015,18 @@ const elInviaMessaggioLidi = document.getElementById("messaggio-lidi-invia");
 const elStatoMessaggioLidi = document.getElementById("messaggio-lidi-stato");
 const elAllegaRadarLidi = document.getElementById("messaggio-lidi-allega-radar");
 const TESTO_NOTA_MESSAGGIO_LIDI = elStatoMessaggioLidi.textContent;
+
+// Pulsanti 💬 e 📣 nell'intestazione (fissa in alto): aprono il pannello
+// corrispondente, ci portano la pagina e mettono il cursore nel campo di
+// testo — così assistente e messaggio ai lidi sono sempre a un tocco, anche
+// se i pannelli stanno più in basso, sotto le schede dei punti.
+function vaiAlPannello(intestazione, pannello, campo) {
+  apriPannello(intestazione, pannello);
+  pannello.scrollIntoView({ behavior: "smooth", block: "start" });
+  setTimeout(() => campo.focus({ preventScroll: true }), 450);
+}
+document.getElementById("btn-apri-assistente").addEventListener("click", () => vaiAlPannello(elToggleAssistente, elPannelloAssistente, elInputAssistente));
+document.getElementById("btn-apri-messaggio").addEventListener("click", () => vaiAlPannello(elToggleMessaggioLidi, elPannelloMessaggioLidi, elInputMessaggioLidi));
 const testoNumeroLidi = (n) => `${n} ${n === 1 ? "lido" : "lidi"}`;
 
 elInviaMessaggioLidi.addEventListener("click", async () => {
