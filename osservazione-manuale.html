@@ -55,10 +55,10 @@
     background: var(--bg-abyss);
     color: var(--ink);
     font-family: 'Space Grotesk', sans-serif;
-    padding: 0.85rem 1.1rem 3rem;
-    max-width: 480px;
-    margin: 0 auto;
+    padding: 0 0 3rem;
   }
+  header { border-bottom: 1px solid var(--line); }
+  .modulo-osservazione { max-width: 520px; margin: 0 auto; padding: 1rem 1.1rem 0; }
   h1 {
     font-size: 0.95rem;
     font-weight: 600;
@@ -70,7 +70,7 @@
   p.sottotitolo {
     color: var(--ink-muted);
     font-size: 0.75rem;
-    margin: 0 0 1.1rem;
+    margin: 0.2rem 0 0;
   }
   a.link-plancia {
     color: var(--brass);
@@ -237,11 +237,30 @@
   .scheda-login button:disabled { opacity: 0.6; cursor: default; }
   /* Contorno visibile quando si naviga da tastiera (Tab). */
   a:focus-visible, button:focus-visible, [tabindex]:focus-visible, select:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+
+  /* --- Impaginazione comune a tutte le pagine ------------------------------
+     Stessa larghezza massima ovunque, e intestazione allineata al contenuto
+     (prima ogni pagina aveva una larghezza diversa, da 800 a 1000 px, e
+     l'intestazione andava da bordo a bordo dello schermo). */
+  :root { --larghezza-pagina: 1120px; }
+  header {
+    padding-top: 0.85rem; padding-bottom: 0.65rem;
+    padding-left: max(1rem, calc((100% - var(--larghezza-pagina)) / 2 + 1.25rem));
+    padding-right: max(1rem, calc((100% - var(--larghezza-pagina)) / 2 + 1.25rem));
+  }
+  main { max-width: var(--larghezza-pagina); }
+  footer { max-width: var(--larghezza-pagina); }
+  /* Pulsanti + / − delle mappe nei colori della dashboard (erano bianchi). */
+  .leaflet-bar { border: 1px solid var(--line) !important; box-shadow: none !important; }
+  .leaflet-bar a, .leaflet-bar a:hover { background: var(--bg-panel-raised); color: var(--ink); border-bottom-color: var(--line); }
+  .leaflet-bar a:hover { color: var(--brass); }
+  .leaflet-bar a.leaflet-disabled { background: var(--bg-panel); color: var(--ink-faint); }
 </style>
 </head>
 <body>
 
 <div id="contenuto-form" style="display:none;">
+<header>
 <h1>Osservazione <span>manuale</span></h1>
 <p class="sottotitolo">Quello che vedi tu, sul posto — serve a tarare le previsioni dell'ensemble.</p>
 <div class="barra-link-contenitore" id="barra-link-contenitore">
@@ -256,6 +275,8 @@
     <button type="button" class="link-esci" id="btn-esci">esci</button>
   </div>
 </div>
+</header>
+<main class="modulo-osservazione">
 
 <label for="punto">Punto</label>
 <select id="punto">
@@ -309,6 +330,7 @@
 
 <button id="invia">Registra osservazione</button>
 <div class="messaggio" id="messaggio"></div>
+</main>
 </div>
 
 <div id="schermata-login" class="schermata-login">
@@ -349,6 +371,7 @@ setPersistence(auth, browserLocalPersistence).catch(() => {});
 onAuthStateChanged(auth, (utente) => {
   document.getElementById("schermata-login").style.display = utente ? "none" : "flex";
   document.getElementById("contenuto-form").style.display = utente ? "block" : "none";
+  window.dispatchEvent(new Event("resize")); // la barra dei link era nascosta: ricalcola la sfumatura a destra
 });
 
 // Messaggio di errore del login in base al codice Firebase: prima ogni

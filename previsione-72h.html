@@ -262,6 +262,24 @@
   }
   /* Contorno visibile quando si naviga da tastiera (Tab). */
   a:focus-visible, button:focus-visible, [tabindex]:focus-visible, select:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+
+  /* --- Impaginazione comune a tutte le pagine ------------------------------
+     Stessa larghezza massima ovunque, e intestazione allineata al contenuto
+     (prima ogni pagina aveva una larghezza diversa, da 800 a 1000 px, e
+     l'intestazione andava da bordo a bordo dello schermo). */
+  :root { --larghezza-pagina: 1120px; }
+  header {
+    padding-top: 0.85rem; padding-bottom: 0.65rem;
+    padding-left: max(1rem, calc((100% - var(--larghezza-pagina)) / 2 + 1.25rem));
+    padding-right: max(1rem, calc((100% - var(--larghezza-pagina)) / 2 + 1.25rem));
+  }
+  main { max-width: var(--larghezza-pagina); }
+  footer { max-width: var(--larghezza-pagina); }
+  /* Pulsanti + / − delle mappe nei colori della dashboard (erano bianchi). */
+  .leaflet-bar { border: 1px solid var(--line) !important; box-shadow: none !important; }
+  .leaflet-bar a, .leaflet-bar a:hover { background: var(--bg-panel-raised); color: var(--ink); border-bottom-color: var(--line); }
+  .leaflet-bar a:hover { color: var(--brass); }
+  .leaflet-bar a.leaflet-disabled { background: var(--bg-panel); color: var(--ink-faint); }
 </style>
 </head>
 <body>

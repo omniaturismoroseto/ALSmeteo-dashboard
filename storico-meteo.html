@@ -173,6 +173,24 @@
   .scheda-login button:disabled { opacity: 0.6; cursor: default; }
   /* Contorno visibile quando si naviga da tastiera (Tab). */
   a:focus-visible, button:focus-visible, [tabindex]:focus-visible, select:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+
+  /* --- Impaginazione comune a tutte le pagine ------------------------------
+     Stessa larghezza massima ovunque, e intestazione allineata al contenuto
+     (prima ogni pagina aveva una larghezza diversa, da 800 a 1000 px, e
+     l'intestazione andava da bordo a bordo dello schermo). */
+  :root { --larghezza-pagina: 1120px; }
+  header {
+    padding-top: 0.85rem; padding-bottom: 0.65rem;
+    padding-left: max(1rem, calc((100% - var(--larghezza-pagina)) / 2 + 1.25rem));
+    padding-right: max(1rem, calc((100% - var(--larghezza-pagina)) / 2 + 1.25rem));
+  }
+  main { max-width: var(--larghezza-pagina); }
+  footer { max-width: var(--larghezza-pagina); }
+  /* Pulsanti + / − delle mappe nei colori della dashboard (erano bianchi). */
+  .leaflet-bar { border: 1px solid var(--line) !important; box-shadow: none !important; }
+  .leaflet-bar a, .leaflet-bar a:hover { background: var(--bg-panel-raised); color: var(--ink); border-bottom-color: var(--line); }
+  .leaflet-bar a:hover { color: var(--brass); }
+  .leaflet-bar a.leaflet-disabled { background: var(--bg-panel); color: var(--ink-faint); }
 </style>
 </head>
 <body>
@@ -617,6 +635,27 @@ function costruisciLogEventi(rilevazioni) {
   return log;
 }
 
+// Asse orizzontale dei grafici del vento: un'etichetta all'inizio di ogni
+// ora tonda (ogni 1, 2 o 3 ore secondo quante ore copre il grafico), invece
+// degli orari sparsi scelti da Chart.js (09:13, 10:28...). Le righe verticali
+// della griglia compaiono solo dove c'è un'etichetta.
+function asseXOrario(etichette) {
+  const ore = new Set(etichette.map((e) => e.slice(0, 2))).size;
+  const passo = ore > 12 ? 3 : ore > 6 ? 2 : 1;
+  const etichettaTick = (indice) => {
+    const attuale = etichette[indice];
+    if (!attuale) return null;
+    if (indice === 0) return attuale;
+    const ora = attuale.slice(0, 2);
+    if (etichette[indice - 1].slice(0, 2) === ora) return null; // non è la prima misura di quest'ora
+    return Number(ora) % passo === 0 ? `${ora}:00` : null;
+  };
+  return {
+    ticks: { color: "#7FA0A8", font: { family: "IBM Plex Mono", size: 10 }, maxRotation: 0, autoSkip: false, callback: (valore, indice) => etichettaTick(indice) },
+    grid: { color: (contesto) => (etichettaTick(contesto.index) ? "#1A3641" : "transparent") },
+  };
+}
+
 function disegnaGraficoStorico(puntoId) {
   const canvas = document.getElementById("grafico-storico");
   if (!canvas) return;
@@ -648,7 +687,7 @@ function disegnaGraficoStorico(puntoId) {
       interaction: { mode: "index", intersect: false },
       plugins: { legend: { display: false } },
       scales: {
-        x: { ticks: { color: "#7FA0A8", font: { family: "IBM Plex Mono", size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 }, grid: { color: "#1A3641" } },
+        x: asseXOrario(etichette),
         y: { ticks: { color: "#7FA0A8", font: { family: "IBM Plex Mono", size: 10 } }, grid: { color: "#1A3641" }, title: { display: true, text: "nodi", color: "#7FA0A8", font: { size: 10 } } },
       },
     },
