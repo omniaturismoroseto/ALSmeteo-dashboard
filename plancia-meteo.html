@@ -19,7 +19,7 @@
     --bg-panel-raised-2: #1D4353;
     --ink: #E8F0EE;
     --ink-muted: #7FA0A8;
-    --ink-faint: #4C6870;
+    --ink-faint: #7896A0;
     --brass: #C99B4A;
     --brass-dim: #8C6E3B;
     --line: #234653;
@@ -84,7 +84,7 @@
     display: flex;
     align-items: center;
     gap: 0.4rem;
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     color: var(--ink-muted);
     font-family: 'IBM Plex Mono', monospace;
     flex-shrink: 0;
@@ -105,7 +105,7 @@
 
   .sottotitolo {
     margin: 0.2rem 0 0;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     color: var(--ink-muted);
   }
 
@@ -124,7 +124,7 @@
 
   .barra-link a {
     color: var(--brass);
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     text-decoration: none;
     padding: 0.32rem 0.65rem;
     border: 1px solid var(--brass-dim);
@@ -214,7 +214,7 @@
     border: 1px solid var(--line);
     color: var(--ink-muted);
     font-family: 'IBM Plex Mono', monospace;
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     padding: 0.25rem 0.6rem;
     border-radius: 20px;
     cursor: pointer;
@@ -278,7 +278,7 @@
   }
 
   .badge-bandiera {
-    font-size: 0.62rem;
+    font-size: 0.7rem;
     font-family: 'IBM Plex Mono', monospace;
     padding: 0.2rem 0.5rem;
     border-radius: 4px;
@@ -317,12 +317,12 @@
   }
 
   .lettura-unita {
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     color: var(--ink-muted);
   }
 
   .lettura-etichetta {
-    font-size: 0.62rem;
+    font-size: 0.7rem;
     color: var(--ink-faint);
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -331,7 +331,7 @@
 
   .avviso-garbino {
     margin-top: 0.5rem;
-    font-size: 0.65rem;
+    font-size: 0.72rem;
     color: var(--flag-rosso);
     font-weight: 600;
     display: flex;
@@ -346,10 +346,16 @@
     margin-top: 0.7rem;
     padding-top: 0.6rem;
     border-top: 1px solid var(--line);
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     color: var(--ink-muted);
     font-family: 'IBM Plex Mono', monospace;
   }
+
+  /* Valori del mare: mai spezzati a metà ("0.6" e "m" su due righe); se
+     non c'è spazio va a capo il valore intero. */
+  .riga-mare { flex-wrap: wrap; row-gap: 0.25rem; }
+  .riga-mare span { white-space: nowrap; }
+  .riga-stazione span { white-space: normal; }
 
   .banner-eventi {
     display: flex;
@@ -368,7 +374,7 @@
   }
 
   .sezione-titolo {
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--ink-muted);
@@ -389,7 +395,7 @@
     border: 1px solid var(--line);
     color: var(--ink-muted);
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     padding: 0.35rem 0.7rem;
     border-radius: 20px;
     cursor: pointer;
@@ -472,7 +478,7 @@
   }
 
   .uv-badge-livello {
-    font-size: 0.62rem;
+    font-size: 0.7rem;
     font-family: 'IBM Plex Mono', monospace;
     padding: 0.2rem 0.55rem;
     border-radius: 4px;
@@ -495,13 +501,16 @@
     overflow: visible;
   }
 
-  .uv-scala-segmento {
-    flex: 1;
-    height: 100%;
-  }
-
-  .uv-scala-segmento:first-child { border-radius: 6px 0 0 6px; }
-  .uv-scala-segmento:last-child { border-radius: 0 6px 6px 0; }
+  /* Scala UV da 0 a 12, fasce larghe in proporzione ai valori reali
+     (0-3, 3-6, 6-8, 8-11, 11+): così colore, cursore ed etichette
+     coincidono. Prima le 5 fasce erano uguali mentre il cursore era
+     lineare, e vicino alle soglie il colore indicato era sbagliato. */
+  .uv-scala-segmento { height: 100%; }
+  .uv-scala-segmento.uv-fascia-basso { width: 25%; border-radius: 6px 0 0 6px; }
+  .uv-scala-segmento.uv-fascia-moderato { width: 25%; }
+  .uv-scala-segmento.uv-fascia-alto { width: 16.667%; }
+  .uv-scala-segmento.uv-fascia-molto-alto { width: 25%; }
+  .uv-scala-segmento.uv-fascia-estremo { width: 8.333%; border-radius: 0 6px 6px 0; }
 
   .uv-marcatore {
     position: absolute;
@@ -515,15 +524,15 @@
   }
 
   .uv-scala-etichette {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.6rem;
+    position: relative;
+    height: 1.1em;
+    font-size: 0.75rem;
     color: var(--ink-faint);
     margin-top: 0.35rem;
   }
 
   .uv-footer {
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     color: var(--ink-muted);
     margin-top: 0.8rem;
     padding-top: 0.6rem;
@@ -558,7 +567,7 @@
   }
 
   .satellite-nota {
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     color: var(--ink-faint);
     margin-top: 0.6rem;
   }
@@ -624,15 +633,8 @@
   .etichette-legenda-pioggia {
     display: flex;
     justify-content: space-between;
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: #000;
-    text-shadow:
-      -1px -1px 0 #fff, 1px -1px 0 #fff,
-      -1px 1px 0 #fff, 1px 1px 0 #fff,
-      0 -1px 0 #fff, 0 1px 0 #fff,
-      -1px 0 0 #fff, 1px 0 0 #fff;
+    font-size: 0.75rem;
+    color: var(--ink-muted);
     margin-top: 0.3rem;
   }
 
@@ -649,7 +651,7 @@
   .legenda-grafico {
     display: flex;
     gap: 1.1rem;
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     color: var(--ink-muted);
     margin-top: 0.5rem;
     flex-wrap: wrap;
@@ -672,7 +674,7 @@
     margin: 0 auto;
     padding: 0 1.25rem;
     color: var(--ink-faint);
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     font-family: 'IBM Plex Mono', monospace;
     display: flex;
     justify-content: space-between;
@@ -685,7 +687,7 @@
     border: 1px solid var(--line);
     color: var(--ink-muted);
     font-family: 'IBM Plex Mono', monospace;
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     padding: 0.3rem 0.7rem;
     border-radius: 6px;
     cursor: pointer;
@@ -703,7 +705,7 @@
   @media (max-width: 520px) { .stato-live .testo-aggiorna { display: none; } }
 
   @media (max-width: 520px) {
-    .griglia-punti { grid-template-columns: 1fr 1fr; }
+    .griglia-punti { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .corpo-carta { flex-direction: column; align-items: flex-start; }
   }
 
@@ -830,7 +832,7 @@
   }
 
   .assistente-nota {
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     color: var(--ink-faint);
     margin-top: 0.5rem;
   }
@@ -901,7 +903,7 @@
       <div style="position:relative;">
         <div id="mappa-radar"></div>
         <div style="position:absolute; top:10px; right:10px; z-index:500; background:rgba(15,39,51,0.85); border:1px solid var(--brass-dim); border-radius:6px; padding:0.3rem 0.5rem; text-align:center; font-family:'IBM Plex Mono',monospace; color:var(--brass); font-size:0.85rem; font-weight:600; pointer-events:none;">
-          ↑<br><span style="font-size:0.6rem;">N</span>
+          ↑<br><span style="font-size:0.7rem;">N</span>
         </div>
         <div id="freccia-vento-radar" style="position:absolute; bottom:10px; left:10px; z-index:500; background:rgba(15,39,51,0.85); border:1px solid var(--brass-dim); border-radius:6px; padding:0.3rem 0.5rem; display:none; align-items:center; gap:0.35rem; font-family:'IBM Plex Mono',monospace; color:#fff; font-size:0.75rem; font-weight:600; pointer-events:none;">
           <span id="freccia-vento-radar-icona" style="display:inline-block; font-size:1.1rem; line-height:1;">↑</span>
@@ -1181,15 +1183,15 @@ function renderPannelloUV(ultimaRilevazione, uvMaxOggi) {
         </div>
         <div class="uv-scala-blocco">
           <div class="uv-scala">
-            <div class="uv-scala-segmento" style="background:var(--uv-basso)"></div>
-            <div class="uv-scala-segmento" style="background:var(--uv-moderato)"></div>
-            <div class="uv-scala-segmento" style="background:var(--uv-alto)"></div>
-            <div class="uv-scala-segmento" style="background:var(--uv-molto-alto)"></div>
-            <div class="uv-scala-segmento" style="background:var(--uv-estremo)"></div>
+            <div class="uv-scala-segmento uv-fascia-basso" style="background:var(--uv-basso)"></div>
+            <div class="uv-scala-segmento uv-fascia-moderato" style="background:var(--uv-moderato)"></div>
+            <div class="uv-scala-segmento uv-fascia-alto" style="background:var(--uv-alto)"></div>
+            <div class="uv-scala-segmento uv-fascia-molto-alto" style="background:var(--uv-molto-alto)"></div>
+            <div class="uv-scala-segmento uv-fascia-estremo" style="background:var(--uv-estremo)"></div>
             ${percentualeScala !== null ? `<div class="uv-marcatore" style="left:${percentualeScala}%"></div>` : ""}
           </div>
           <div class="uv-scala-etichette mono">
-            <span>0</span><span>3</span><span>6</span><span>8</span><span>11+</span>
+            <span style="position:absolute; left:0;">0</span><span style="position:absolute; left:25%; transform:translateX(-50%);">3</span><span style="position:absolute; left:50%; transform:translateX(-50%);">6</span><span style="position:absolute; left:66.667%; transform:translateX(-50%);">8</span><span style="position:absolute; left:91.667%; transform:translateX(-50%);">11+</span>
           </div>
         </div>
       </div>
@@ -1225,7 +1227,7 @@ function renderPunti(ultimaRilevazione) {
         <div class="corpo-carta">
           <div style="display:flex; flex-direction:column; align-items:center; gap:0.35rem;">
             ${creaBussola(oraAttuale ? oraAttuale.direzione_consenso_gradi : null, rischioGarbino)}
-            <span class="mono" style="font-size:0.7rem; color:${rischioGarbino ? "var(--flag-rosso)" : "var(--ink-muted)"}; font-weight:600;">
+            <span class="mono" style="font-size:0.75rem; color:${rischioGarbino ? "var(--flag-rosso)" : "var(--ink-muted)"}; font-weight:600;">
               ${oraAttuale && eNumero(oraAttuale.direzione_consenso_gradi) ? `da ${nomeDirezioneVento(oraAttuale.direzione_consenso_gradi)} · ${oraAttuale.direzione_consenso_gradi.toFixed(0)}°` : "direzione n/d"}
             </span>
           </div>
@@ -1250,7 +1252,7 @@ function renderPunti(ultimaRilevazione) {
           <span>〰️ ${oraMareAttuale && eNumero(oraMareAttuale.marea_m) ? (oraMareAttuale.marea_m * 100).toFixed(0) + " cm" : "marea n/d"}${t.mareaInCrescita ? " in crescita ↑" : ""}</span>
         </div>
         ${p.punto === "roseto_nord" && letturaStazione ? `
-        <div class="riga-mare" style="color:var(--brass); border-top-color:var(--brass-dim)">
+        <div class="riga-mare riga-stazione" style="color:var(--brass); border-top-color:var(--brass-dim)">
           <span>📍 stazione: ${eNumero(letturaStazione.ventoNodi) ? letturaStazione.ventoNodi.toFixed(1) + " kn" : "n/d"}${eNumero(letturaStazione.direzioneGradi) ? " · da " + nomeDirezioneVento(letturaStazione.direzioneGradi) + " " + letturaStazione.direzioneGradi.toFixed(0) + "°" : ""} (dato reale)</span>
         </div>` : ""}
         ${rischioGarbino ? `<div class="avviso-garbino">⚠ garbino — niente gonfiabili in acqua</div>` : ""}
@@ -1481,7 +1483,7 @@ function renderTutto() {
       </div>
       <p class="satellite-nota">
         Canale infrarosso (10.5 µm) del satellite Meteosat di nuova generazione — funziona sia di giorno sia di notte, a differenza dell'immagine "a colori naturali" che di notte è nera. Le nubi più bianche/luminose sono quelle più alte e fredde, tipicamente i temporali. Aggiornamento ogni 10 minuti.
-        <button id="satellite-aggiorna" style="margin-left:0.5rem; background:none; border:1px solid var(--line); color:var(--brass); border-radius:4px; padding:0.1rem 0.5rem; cursor:pointer; font-size:0.68rem;">↻ aggiorna</button>
+        <button id="satellite-aggiorna" style="margin-left:0.5rem; background:none; border:1px solid var(--line); color:var(--brass); border-radius:4px; padding:0.1rem 0.5rem; cursor:pointer; font-size:0.75rem;">↻ aggiorna</button>
       </p>
     </div>
     ${renderSaluteFonti(ultimoStato.confrontoEsterno, ultimoStato.confrontoMeteoAM, ultimoStato.confrontoMareCMEMS)}`;

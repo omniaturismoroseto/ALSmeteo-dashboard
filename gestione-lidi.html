@@ -13,7 +13,7 @@
 <style>
   :root {
     --bg-abyss: #0A1C24; --bg-panel: #0F2733; --bg-panel-raised: #163542;
-    --ink: #E8F0EE; --ink-muted: #7FA0A8; --ink-faint: #4C6870;
+    --ink: #E8F0EE; --ink-muted: #7FA0A8; --ink-faint: #7896A0;
     --brass: #C99B4A; --brass-dim: #8C6E3B; --line: #234653;
     --flag-verde: #2F9E44; --flag-giallo: #F0B429; --flag-rosso: #E0393E;
   }
@@ -45,7 +45,7 @@
   }
   .barra-link::-webkit-scrollbar { display: none; }
   .barra-link a {
-    color: var(--brass); font-size: 0.68rem; text-decoration: none; padding: 0.32rem 0.65rem;
+    color: var(--brass); font-size: 0.75rem; text-decoration: none; padding: 0.32rem 0.65rem;
     border: 1px solid var(--brass-dim); border-radius: 20px; white-space: nowrap; flex-shrink: 0;
   }
   .barra-link a:active { background: var(--bg-panel-raised); }
@@ -55,7 +55,7 @@
   .messaggio-stato { padding: 2rem 1rem; text-align: center; color: var(--ink-muted); font-size: 0.85rem; }
 
   .pannello { background: var(--bg-panel); border: 1px solid var(--line); border-radius: 10px; padding: 1.1rem 1rem; margin-bottom: 1.5rem; }
-  .sezione-titolo { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); margin: 0 0 0.85rem; }
+  .sezione-titolo { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); margin: 0 0 0.85rem; }
 
   .voce-lido {
     display: flex; justify-content: space-between; align-items: center; gap: 0.8rem;
@@ -64,7 +64,7 @@
   .voce-lido:last-child { border-bottom: none; }
   .info-lido { flex: 1; }
   .nome-lido { font-weight: 600; font-size: 0.9rem; }
-  .dettaglio-lido { font-size: 0.7rem; color: var(--ink-faint); margin-top: 0.2rem; }
+  .dettaglio-lido { font-size: 0.75rem; color: var(--ink-faint); margin-top: 0.2rem; }
   .azioni-lido { display: flex; gap: 0.5rem; flex-shrink: 0; }
 
   button.btn-azione {
@@ -78,16 +78,23 @@
   .btn-telefono { background: var(--flag-giallo); color: #1A1206; }
   .telefono-mancante { color: var(--flag-rosso); font-weight: 600; }
   button.btn-azione:disabled { opacity: 0.5; cursor: default; }
+  /* Telefono: prima i 4 pulsanti stavano su una riga sola e allargavano la
+     pagina oltre lo schermo; ora vanno sotto il nome e a capo se serve. */
+  @media (max-width: 640px) {
+    .voce-lido { flex-direction: column; align-items: stretch; gap: 0.6rem; }
+    .azioni-lido { flex-wrap: wrap; flex-shrink: 1; }
+    .azioni-lido .btn-azione { flex: 1 1 auto; padding: 0.6rem 0.8rem; }
+  }
 
   .riga-stagione { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
   .badge-stato {
-    font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; font-weight: 600;
+    font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem; font-weight: 600;
     padding: 0.28rem 0.65rem; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.05em;
   }
   .badge-attivo { background: var(--flag-verde); color: #0A1C24; }
   .badge-sospeso { background: var(--bg-panel-raised); color: var(--ink-muted); border: 1px solid var(--line); }
   .motivo-stagione { font-size: 0.82rem; color: var(--ink); }
-  .dettaglio-stagione { font-size: 0.7rem; color: var(--ink-faint); margin-top: 0.45rem; line-height: 1.5; }
+  .dettaglio-stagione { font-size: 0.75rem; color: var(--ink-faint); margin-top: 0.45rem; line-height: 1.5; }
   .azioni-stagione { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.9rem; }
   .btn-calendario { background: var(--bg-panel-raised); color: var(--ink); border: 1px solid var(--line); }
   .btn-sospendi { background: var(--flag-giallo); color: #1A1206; }
@@ -112,7 +119,7 @@
   }
   .login-errore { color: var(--flag-rosso) !important; font-size: 0.75rem !important; margin: 0.8rem 0 0 !important; min-height: 1em; }
   .barra-link .link-esci {
-    background: transparent; color: var(--ink-muted); font-family: inherit; font-size: 0.68rem; padding: 0.32rem 0.65rem;
+    background: transparent; color: var(--ink-muted); font-family: inherit; font-size: 0.75rem; padding: 0.32rem 0.65rem;
     border: 1px solid var(--line); border-radius: 20px; white-space: nowrap; flex-shrink: 0; cursor: pointer; margin-left: auto;
   }
   /* Contorno visibile quando si naviga da tastiera (Tab). */

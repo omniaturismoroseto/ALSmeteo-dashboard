@@ -17,7 +17,7 @@
     --bg-panel-raised: #163542;
     --ink: #E8F0EE;
     --ink-muted: #7FA0A8;
-    --ink-faint: #4C6870;
+    --ink-faint: #7896A0;
     --brass: #C99B4A;
     --brass-dim: #8C6E3B;
     --line: #234653;
@@ -48,7 +48,7 @@
   }
   .barra-link::-webkit-scrollbar { display: none; }
   .barra-link a {
-    color: var(--brass); font-size: 0.68rem; text-decoration: none; padding: 0.32rem 0.65rem;
+    color: var(--brass); font-size: 0.75rem; text-decoration: none; padding: 0.32rem 0.65rem;
     border: 1px solid var(--brass-dim); border-radius: 20px; white-space: nowrap; flex-shrink: 0;
   }
   .barra-link a:active { background: var(--bg-panel-raised); }
@@ -74,7 +74,7 @@
   h1 span { color: var(--brass); }
   p.sottotitolo {
     margin: 0.2rem 0 0;
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     color: var(--ink-muted);
   }
   main {
@@ -109,7 +109,7 @@
     text-align: left;
     color: var(--ink-faint);
     text-transform: uppercase;
-    font-size: 0.62rem;
+    font-size: 0.7rem;
     letter-spacing: 0.04em;
     font-weight: 500;
     padding: 0.4rem 0.5rem;
@@ -121,9 +121,18 @@
     color: var(--ink);
   }
   tr:last-child td { border-bottom: none; }
+  /* Tabelle larghe: su schermo stretto scorrono in orizzontale dentro il
+     pannello (prima allargavano tutta la pagina e il telefono la
+     rimpiccioliva). La prima colonna resta ferma mentre si scorre. */
+  .tabella-scorrevole { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .tabella-scorrevole table { min-width: 600px; }
+  .tabella-scorrevole th:first-child, .tabella-scorrevole td:first-child { position: sticky; left: 0; background: var(--bg-panel); z-index: 1; }
+  .suggerimento-scorri { display: none; font-size: 0.75rem; color: var(--ink-faint); margin: 0 0 0.5rem; }
+  @media (max-width: 700px) { .suggerimento-scorri { display: block; } }
+  .badge-fonte { white-space: nowrap; }
   tr.migliore td:first-child { color: var(--brass); font-weight: 600; }
   .badge-fonte {
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     padding: 0.15rem 0.5rem;
     border-radius: 4px;
     background: var(--bg-panel-raised);
@@ -132,6 +141,7 @@
   .badge-fonte.consenso { background: #3D2F0C; color: var(--flag-giallo); }
   .badge-fonte.reale { background: #163C24; color: var(--flag-verde); }
   .valore-errore {
+    white-space: nowrap;
     font-family: 'IBM Plex Mono', monospace;
   }
   .pochi-campioni {
@@ -139,7 +149,7 @@
     font-style: italic;
   }
   .nota-finale {
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     color: var(--ink-faint);
     margin-top: 2rem;
     line-height: 1.6;
@@ -222,7 +232,7 @@
     min-height: 1em;
   }
   .barra-link .link-esci {
-    background: transparent; color: var(--ink-muted); font-family: inherit; font-size: 0.68rem; padding: 0.32rem 0.65rem;
+    background: transparent; color: var(--ink-muted); font-family: inherit; font-size: 0.75rem; padding: 0.32rem 0.65rem;
     border: 1px solid var(--line); border-radius: 20px; white-space: nowrap; flex-shrink: 0; cursor: pointer; margin-left: auto;
   }
   .scheda-login button:disabled { opacity: 0.6; cursor: default; }
@@ -347,7 +357,8 @@ function renderTabellaPunto(puntoId, righe) {
   return `
     <div class="pannello-punto">
       <div class="titolo-punto">${escapeHtml(NOMI_PUNTI[puntoId] || puntoId)}</div>
-      <table>
+      <p class="suggerimento-scorri">← scorri la tabella per vedere tutte le colonne →</p>
+      <div class="tabella-scorrevole"><table>
         <thead>
           <tr>
             <th>Fonte</th>
@@ -359,7 +370,7 @@ function renderTabellaPunto(puntoId, righe) {
           </tr>
         </thead>
         <tbody>${corpoTabella}</tbody>
-      </table>
+      </table></div>
     </div>`;
 }
 
