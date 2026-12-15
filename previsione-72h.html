@@ -280,6 +280,7 @@
   .leaflet-bar a, .leaflet-bar a:hover { background: var(--bg-panel-raised); color: var(--ink); border-bottom-color: var(--line); }
   .leaflet-bar a:hover { color: var(--brass); }
   .leaflet-bar a.leaflet-disabled { background: var(--bg-panel); color: var(--ink-faint); }
+  .livello-mappa-scuro { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.6); }
 </style>
 </head>
 <body>
@@ -682,7 +683,10 @@ function inizializzaMappa() {
   // liberamente fino a vedere tutta Italia (e oltre), o stringere sul
   // dettaglio locale.
   mappa = L.map("mappa-previsione", { zoomControl: true, attributionControl: false, minZoom: 5, maxZoom: 16 }).setView([42.65, 14.10], 10);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png", { subdomains: "abcd", maxZoom: 19 }).addTo(mappa);
+  // Mappa di sfondo OpenStreetMap con lo stesso filtro scuro delle altre
+  // pagine. Prima era CARTO "dark_nolabels", che ora richiede una chiave a
+  // pagamento e mostrava "API KEY REQUIRED" al posto della mappa.
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { subdomains: "abc", maxZoom: 19, className: "livello-mappa-scuro" }).addTo(mappa);
 
   // Pane dedicato al campo colorato: sopra le tile, sotto i marcatori, così
   // resta cliccabile tutto quello che sta sopra.
