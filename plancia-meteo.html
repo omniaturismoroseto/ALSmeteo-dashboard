@@ -724,10 +724,12 @@
   .corpo-carta svg { flex-shrink: 0; }
 
   /* --- Azioni: assistente e messaggio ai lidi ---------------------------- */
-  .riga-azioni { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; align-items: start; margin-bottom: 2rem; }
-  .riga-azioni .pannello-assistente { margin: 0; scroll-margin-top: 8.5rem; } /* non finire sotto l'intestazione fissa */
+  .riga-azioni .pannello-assistente { display: none; margin: 0 0 1rem; scroll-margin-top: 8.5rem; } /* non finire sotto l'intestazione fissa */
+  .riga-azioni .pannello-assistente.aperto { display: block; }
+  .chiudi-pannello { color: var(--ink-muted); font-size: 0.9rem; padding: 0.1rem 0.35rem; border-radius: 6px; }
+  .assistente-intestazione:hover .chiudi-pannello { color: var(--brass); }
+  .stato-live .bottone-azione-alto.attivo { border-color: var(--brass); background: var(--bg-panel-raised); }
   .stato-live .bottone-azione-alto { padding: 0.2rem 0.45rem; border-radius: 20px; font-size: 0.85rem; line-height: 1.2; }
-  @media (max-width: 760px) { .riga-azioni { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; } }
 
   /* --- Note "Come leggerlo" ---------------------------------------------- */
   .info-nota { margin-top: 0.6rem; font-size: 0.8rem; color: var(--ink-muted); }
@@ -760,13 +762,6 @@
     margin: 0;
   }
 
-  .assistente-intestazione .freccia {
-    color: var(--ink-muted);
-    transition: transform 0.15s ease;
-    font-size: 0.8rem;
-  }
-
-  .pannello-assistente.aperto .freccia { transform: rotate(180deg); }
 
   .assistente-corpo {
     display: none;
@@ -900,7 +895,7 @@
 <header>
   <div class="titolo-riga">
     <h1><span>Omnia</span> · Plancia</h1>
-    <div class="stato-live"><span class="pallino-live" id="pallino-live"></span><span id="testo-live">connessione...</span><button class="bottone-refresh bottone-azione-alto" id="btn-apri-assistente" type="button" aria-label="Chiedi alla plancia" title="Chiedi alla plancia">💬</button><button class="bottone-refresh bottone-azione-alto" id="btn-apri-messaggio" type="button" aria-label="Messaggio ai lidi" title="Messaggio ai lidi">📣</button><button class="bottone-refresh" id="btn-refresh" type="button" aria-label="Aggiorna ora" title="Aggiorna ora"><span class="icona-aggiorna">↻</span><span class="testo-aggiorna"> aggiorna</span></button></div>
+    <div class="stato-live"><span class="pallino-live" id="pallino-live"></span><span id="testo-live">connessione...</span><button class="bottone-refresh bottone-azione-alto" id="btn-apri-assistente" type="button" aria-label="Chiedi alla plancia" title="Chiedi alla plancia" aria-pressed="false">💬</button><button class="bottone-refresh bottone-azione-alto" id="btn-apri-messaggio" type="button" aria-label="Messaggio ai lidi" title="Messaggio ai lidi" aria-pressed="false">📣</button><button class="bottone-refresh" id="btn-refresh" type="button" aria-label="Aggiorna ora" title="Aggiorna ora"><span class="icona-aggiorna">↻</span><span class="testo-aggiorna"> aggiorna</span></button></div>
   </div>
   <p class="sottotitolo" id="sottotitolo">Roseto degli Abruzzi · Pineto</p>
   <div class="barra-link">
@@ -916,17 +911,15 @@
 </header>
 
 <main>
-  <!-- Ordine pensato per il telefono: prima la bandiera e gli avvisi, poi le
-       schede dei punti, le azioni (assistente, messaggio ai lidi) e il radar;
-       grafico, UV, satellite e fonti più in basso. -->
-  <div id="contenuto-alto">
-    <div class="messaggio-stato">Caricamento dati in corso...</div>
-  </div>
+  <!-- "Chiedi alla plancia" e "Messaggio ai lidi": nascosti, compaiono qui in
+       cima solo toccando 💬 o 📣 nell'intestazione (e si chiudono con la ✕ o
+       toccando di nuovo l'icona). Poi: bandiera, avvisi, schede, radar e
+       satellite; grafico, UV e fonti più in basso. -->
   <div class="riga-azioni">
   <div class="pannello-assistente" id="pannello-assistente">
-    <div class="assistente-intestazione" id="assistente-toggle" role="button" tabindex="0" aria-expanded="false">
+    <div class="assistente-intestazione" id="assistente-toggle" role="button" tabindex="0" aria-expanded="false" title="Chiudi">
       <h2>💬 Chiedi alla plancia</h2>
-      <span class="freccia">▼</span>
+      <span class="chiudi-pannello" aria-hidden="true">✕</span>
     </div>
     <div class="assistente-corpo">
       <div class="assistente-log" id="assistente-log"></div>
@@ -939,9 +932,9 @@
   </div>
 
   <div class="pannello-assistente" id="pannello-messaggio-lidi">
-    <div class="assistente-intestazione" id="messaggio-lidi-toggle" role="button" tabindex="0" aria-expanded="false">
+    <div class="assistente-intestazione" id="messaggio-lidi-toggle" role="button" tabindex="0" aria-expanded="false" title="Chiudi">
       <h2>📣 Messaggio ai lidi</h2>
-      <span class="freccia">▼</span>
+      <span class="chiudi-pannello" aria-hidden="true">✕</span>
     </div>
     <div class="assistente-corpo">
       <div class="assistente-riga-input">
@@ -955,6 +948,9 @@
       <p class="assistente-nota" id="messaggio-lidi-stato">Va a tutti i lidi con abbonamento attivo, sul bot dedicato. Ti chiederà conferma prima di inviare davvero.</p>
     </div>
   </div>
+  </div>
+  <div id="contenuto-alto">
+    <div class="messaggio-stato">Caricamento dati in corso...</div>
   </div>
   <!-- Radar e satellite: affiancati sugli schermi larghi, uno sotto l'altro sul telefono. -->
   <div class="griglia-mappe">
@@ -1987,8 +1983,13 @@ setPersistence(auth, browserLocalPersistence).catch(() => {});
 // --- ASSISTENTE PLANCIA: pannello domande/osservazioni in linguaggio libero
 // Intestazione dei pannelli a scomparsa: apribile con click, Invio o Spazio,
 // e con aria-expanded aggiornato per i lettori di schermo.
+// Ora l'intestazione del pannello aperto serve a chiuderlo (✕): il pannello
+// si apre solo dalle icone 💬 e 📣 in alto.
 function rendiPannelloApribile(intestazione, pannello) {
-  const alterna = () => intestazione.setAttribute("aria-expanded", String(pannello.classList.toggle("aperto")));
+  const alterna = () => {
+    intestazione.setAttribute("aria-expanded", String(pannello.classList.toggle("aperto")));
+    aggiornaIconeAzioni();
+  };
   intestazione.addEventListener("click", alterna);
   intestazione.addEventListener("keydown", (evento) => {
     if (evento.key === "Enter" || evento.key === " ") { evento.preventDefault(); alterna(); }
@@ -1997,6 +1998,17 @@ function rendiPannelloApribile(intestazione, pannello) {
 function apriPannello(intestazione, pannello) {
   pannello.classList.add("aperto");
   intestazione.setAttribute("aria-expanded", "true");
+  aggiornaIconeAzioni();
+}
+
+// Evidenzia 💬 / 📣 quando il loro pannello è aperto.
+function aggiornaIconeAzioni() {
+  for (const [idIcona, idPannello] of [["btn-apri-assistente", "pannello-assistente"], ["btn-apri-messaggio", "pannello-messaggio-lidi"]]) {
+    const icona = document.getElementById(idIcona);
+    const aperto = document.getElementById(idPannello)?.classList.contains("aperto") ?? false;
+    icona?.classList.toggle("attivo", aperto);
+    icona?.setAttribute("aria-pressed", String(aperto));
+  }
 }
 
 // Errore con il messaggio spiegato dal server (es. "Account non
@@ -2182,11 +2194,18 @@ const elStatoMessaggioLidi = document.getElementById("messaggio-lidi-stato");
 const elAllegaRadarLidi = document.getElementById("messaggio-lidi-allega-radar");
 const TESTO_NOTA_MESSAGGIO_LIDI = elStatoMessaggioLidi.textContent;
 
-// Pulsanti 💬 e 📣 nell'intestazione (fissa in alto): aprono il pannello
-// corrispondente, ci portano la pagina e mettono il cursore nel campo di
-// testo — così assistente e messaggio ai lidi sono sempre a un tocco, anche
-// se i pannelli stanno più in basso, sotto le schede dei punti.
+// Pulsanti 💬 e 📣 nell'intestazione (fissa in alto): l'unico modo di aprire
+// i due pannelli, che compaiono in cima alla pagina. Un tocco apre il
+// pannello, porta la pagina lì e mette il cursore nel campo di testo; un
+// secondo tocco lo richiude. Si possono avere aperti entrambi (es. quando
+// l'assistente prepara una bozza per i lidi).
 function vaiAlPannello(intestazione, pannello, campo) {
+  if (pannello.classList.contains("aperto")) {
+    pannello.classList.remove("aperto");
+    intestazione.setAttribute("aria-expanded", "false");
+    aggiornaIconeAzioni();
+    return;
+  }
   apriPannello(intestazione, pannello);
   pannello.scrollIntoView({ behavior: "smooth", block: "start" });
   setTimeout(() => campo.focus({ preventScroll: true }), 450);
