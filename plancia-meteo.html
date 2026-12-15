@@ -826,6 +826,16 @@
     margin-top: 0.8rem;
   }
 
+  /* Messaggio ai lidi: il riquadro cresce con il testo (bozze lunghe
+     dell'assistente comprese) fino a circa 2/3 dello schermo, poi scorre.
+     Prima era fisso a 3 righe e una bozza lunga restava quasi tutta nascosta. */
+  #messaggio-lidi-input { min-height: 7.5rem; max-height: 70vh; line-height: 1.45; resize: vertical; overflow-y: auto; }
+  @media (max-width: 520px) {
+    .riga-messaggio-lidi { flex-direction: column; }
+    #messaggio-lidi-input { flex: none; width: 100%; } /* in colonna "flex: 1" bloccherebbe l'altezza */
+    .riga-messaggio-lidi button { padding: 0.75rem; }
+  }
+
   .assistente-riga-input textarea {
     flex: 1;
     resize: none;
@@ -937,7 +947,7 @@
       <span class="chiudi-pannello" aria-hidden="true">✕</span>
     </div>
     <div class="assistente-corpo">
-      <div class="assistente-riga-input">
+      <div class="assistente-riga-input riga-messaggio-lidi">
         <textarea id="messaggio-lidi-input" placeholder="Scrivi qui il messaggio da mandare a tutti i lidi attivi sul bot..." rows="3"></textarea>
         <button id="messaggio-lidi-invia">Invia</button>
       </div>
@@ -2166,8 +2176,9 @@ elInviaAssistente.addEventListener("click", async () => {
     if (datiAssistente.messaggioLidiProposto && datiAssistente.messaggioLidiProposto.testo) {
       elInputMessaggioLidi.value = datiAssistente.messaggioLidiProposto.testo;
       apriPannello(elToggleMessaggioLidi, elPannelloMessaggioLidi);
+      adattaAltezzaMessaggioLidi();
       const numeroLidi = datiAssistente.messaggioLidiProposto.numeroLidiAttivi;
-      elStatoMessaggioLidi.textContent = `Bozza pronta da rivedere/correggere qui sotto — ${numeroLidi} lid${numeroLidi === 1 ? "o" : "i"} attiv${numeroLidi === 1 ? "o" : "i"} al momento.`;
+      elStatoMessaggioLidi.textContent = `Bozza pronta da rivedere/correggere qui sopra — ${numeroLidi} lid${numeroLidi === 1 ? "o" : "i"} attiv${numeroLidi === 1 ? "o" : "i"} al momento.`;
       elPannelloMessaggioLidi.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   } catch (errore) {
@@ -2194,6 +2205,18 @@ const elStatoMessaggioLidi = document.getElementById("messaggio-lidi-stato");
 const elAllegaRadarLidi = document.getElementById("messaggio-lidi-allega-radar");
 const TESTO_NOTA_MESSAGGIO_LIDI = elStatoMessaggioLidi.textContent;
 
+// Altezza del riquadro del messaggio ai lidi adattata al testo (vedi CSS
+// #messaggio-lidi-input). A pannello chiuso non si può misurare: si rifà
+// all'apertura.
+function adattaAltezzaMessaggioLidi() {
+  const area = elInputMessaggioLidi;
+  if (!area.offsetParent) return;
+  area.style.height = "auto";
+  area.style.height = Math.min(area.scrollHeight + 2, Math.round(window.innerHeight * 0.7)) + "px";
+}
+elInputMessaggioLidi.addEventListener("input", adattaAltezzaMessaggioLidi);
+window.addEventListener("resize", adattaAltezzaMessaggioLidi);
+
 // Pulsanti 💬 e 📣 nell'intestazione (fissa in alto): l'unico modo di aprire
 // i due pannelli, che compaiono in cima alla pagina. Un tocco apre il
 // pannello, porta la pagina lì e mette il cursore nel campo di testo; un
@@ -2207,6 +2230,7 @@ function vaiAlPannello(intestazione, pannello, campo) {
     return;
   }
   apriPannello(intestazione, pannello);
+  if (campo === elInputMessaggioLidi) adattaAltezzaMessaggioLidi();
   pannello.scrollIntoView({ behavior: "smooth", block: "start" });
   setTimeout(() => campo.focus({ preventScroll: true }), 450);
 }
@@ -2266,6 +2290,7 @@ elInviaMessaggioLidi.addEventListener("click", async () => {
         : `✅ Messaggio inviato a ${testoNumeroLidi(datiInvio.numeroLidi)}.`;
     }
     elInputMessaggioLidi.value = "";
+    adattaAltezzaMessaggioLidi();
     elAllegaRadarLidi.checked = false;
   } catch (errore) {
     console.error(errore);
