@@ -800,6 +800,15 @@
     color: var(--ink);
   }
 
+  .assistente-msg code { font-family: 'IBM Plex Mono', monospace; font-size: 0.85em; background: rgba(0,0,0,0.25); padding: 0.05rem 0.3rem; border-radius: 4px; }
+  .assistente-msg strong { color: var(--ink); font-weight: 700; }
+  .copia-whatsapp {
+    display: inline-block; margin-top: 0.5rem; background: transparent; border: 1px solid var(--line);
+    color: var(--brass); font-family: inherit; font-size: 0.75rem; padding: 0.3rem 0.65rem; border-radius: 20px;
+    cursor: pointer; white-space: nowrap; user-select: none;
+  }
+  .copia-whatsapp:hover { border-color: var(--brass-dim); }
+
   .assistente-msg.bot {
     background: var(--bg-panel-raised-2);
     align-self: flex-start;
@@ -1062,6 +1071,32 @@ let uvMaxOggiGlobale = null;
 // direzioni dei fronti...) prima di inserirli con innerHTML.
 function escapeHtml(valore) {
   return String(valore ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// Formattazione in stile WhatsApp nelle risposte dell'assistente:
+// *grassetto*, _corsivo_, ~barrato~, ```monospaziato``` (e, per sicurezza,
+// anche il vecchio **grassetto** Markdown). Il testo viene PRIMA reso sicuro
+// con escapeHtml e solo dopo si aggiungono i tag, quindi nessun HTML
+// arrivato dal modello o dal web può finire nella pagina. Un simbolo conta
+// solo se "abbraccia" una parola: non tocca roseto_nord, 3*4 o 10:00~11:00.
+function formattaStileWhatsApp(testo) {
+  let html = escapeHtml(testo);
+  const blocchi = [];
+  html = html.replace(/```([\s\S]+?)```/g, (_, codice) => {
+    blocchi.push(`<code>${codice}</code>`);
+    return `\u0000${blocchi.length - 1}\u0000`;
+  });
+  const prima = "(^|[\\s(\\[\"'«“—–-])";
+  const dopo = "(?=$|[\\s.,;:!?)\\]\"'»”—–-])";
+  const segno = (s, tag) => {
+    const e = s.replace(/[*_~]/g, "\\$&");
+    html = html.replace(new RegExp(`${prima}${e}(?!\\s)([^\\n]*?[^\\s${e.slice(-1) === "*" ? "*" : e.slice(-1)}])${e}${dopo}`, "g"), `$1<${tag}>$2</${tag}>`);
+  };
+  segno("**", "strong");
+  segno("*", "strong");
+  segno("_", "em");
+  segno("~", "s");
+  return html.replace(/\u0000(\d+)\u0000/g, (_, i) => blocchi[Number(i)]);
 }
 
 // true solo per numeri veri: protegge le chiamate a .toFixed() da campi
@@ -1979,6 +2014,89 @@ const elPannelloAssistente = document.getElementById("pannello-assistente");
 rendiPannelloApribile(elToggleAssistente, elPannelloAssistente);
 
 const elLogAssistente = document.getElementById("assistente-log");
+
+// --- COPIA PER WHATSAPP ------------------------------------------------------
+// In plancia la risposta è mostrata già formattata (grassetto vero, senza
+// asterischi), ma WhatsApp capisce solo i simboli *grassetto*, _corsivo_,
+// ~barrato~, ```monospaziato```. Due modi per copiarla nel formato giusto:
+// 1) il pulsante "📋 Copia per WhatsApp" sotto ogni risposta (testo intero);
+// 2) la copia normale di una parte selezionata a mano: al momento della copia
+//    la formattazione viene ritrasformata nei simboli WhatsApp.
+
+// Il vecchio grassetto Markdown (**testo**) diventa quello WhatsApp (*testo*).
+function testoPerWhatsApp(testo) {
+  return String(testo ?? "").replace(/\*\*(?=\S)([^*\n]+?)(?<=\S)\*\*/g, "*$1*");
+}
+
+async function copiaNegliAppunti(testo) {
+  try {
+    await navigator.clipboard.writeText(testo);
+    return true;
+  } catch {
+    // Ripiego per browser senza API appunti: textarea nascosta + copia.
+    try {
+      const area = document.createElement("textarea");
+      area.value = testo;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      const riuscito = document.execCommand("copy");
+      area.remove();
+      return riuscito;
+    } catch {
+      return false;
+    }
+  }
+}
+
+function mostraRispostaAssistente(div, testo) {
+  div.innerHTML = `<div class="testo-msg">${formattaStileWhatsApp(testo)}</div>`;
+  const bottone = document.createElement("button");
+  bottone.type = "button";
+  bottone.className = "copia-whatsapp";
+  bottone.textContent = "📋 Copia per WhatsApp";
+  bottone.addEventListener("click", async () => {
+    const riuscito = await copiaNegliAppunti(testoPerWhatsApp(testo));
+    bottone.textContent = riuscito ? "✓ Copiato: incollalo su WhatsApp" : "Copia non riuscita";
+    setTimeout(() => { bottone.textContent = "📋 Copia per WhatsApp"; }, 2500);
+  });
+  div.appendChild(bottone);
+}
+
+const SIMBOLI_WHATSAPP = { STRONG: "*", EM: "_", S: "~" };
+
+// Da HTML formattato a testo con i simboli WhatsApp. Gli spazi all'inizio e
+// alla fine di un tratto formattato restano FUORI dai simboli, altrimenti
+// WhatsApp non riconosce la formattazione ("*testo *" non diventa grassetto).
+function htmlInStileWhatsApp(nodo) {
+  let risultato = "";
+  nodo.childNodes.forEach((figlio) => {
+    if (figlio.nodeType === Node.TEXT_NODE) { risultato += figlio.textContent; return; }
+    if (figlio.nodeType !== Node.ELEMENT_NODE || figlio.classList.contains("copia-whatsapp")) return;
+    const interno = htmlInStileWhatsApp(figlio);
+    const simbolo = SIMBOLI_WHATSAPP[figlio.tagName] || (figlio.tagName === "CODE" ? "```" : null);
+    if (simbolo && interno.trim()) {
+      const [, primaSpazi, centro, dopoSpazi] = interno.match(/^(\s*)([\s\S]*?)(\s*)$/);
+      risultato += primaSpazi + simbolo + centro + simbolo + dopoSpazi;
+    } else {
+      risultato += interno;
+      if (figlio.classList.contains("assistente-msg")) risultato += "\n\n"; // tra un messaggio e l'altro
+    }
+  });
+  return risultato;
+}
+
+elLogAssistente.addEventListener("copy", (evento) => {
+  const selezione = window.getSelection();
+  if (!selezione || selezione.rangeCount === 0 || selezione.isCollapsed) return;
+  const copia = document.createElement("div");
+  for (let i = 0; i < selezione.rangeCount; i++) copia.appendChild(selezione.getRangeAt(i).cloneContents());
+  if (!copia.querySelector("strong, em, s, code, .copia-whatsapp")) return; // niente da convertire: copia normale
+  evento.clipboardData.setData("text/plain", htmlInStileWhatsApp(copia).trim());
+  evento.preventDefault();
+});
 const elInputAssistente = document.getElementById("assistente-input");
 const elInviaAssistente = document.getElementById("assistente-invia");
 
@@ -2026,7 +2144,7 @@ elInviaAssistente.addEventListener("click", async () => {
 
     if (!rispostaAssistente.ok) throw erroreDalServer(datiAssistente.errore);
 
-    msgAttesaAssistente.textContent = datiAssistente.risposta;
+    mostraRispostaAssistente(msgAttesaAssistente, datiAssistente.risposta);
     if (datiAssistente.osservazioneRegistrata) msgAttesaAssistente.classList.add("registrato");
     storicoChatAssistente = datiAssistente.storicoAggiornato || storicoChatAssistente;
 
