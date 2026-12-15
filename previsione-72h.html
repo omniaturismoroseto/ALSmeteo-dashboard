@@ -19,7 +19,7 @@
     --bg-panel-raised-2: #1D4353;
     --ink: #E8F0EE;
     --ink-muted: #7FA0A8;
-    --ink-faint: #4C6870;
+    --ink-faint: #7896A0;
     --brass: #C99B4A;
     --brass-dim: #8C6E3B;
     --line: #234653;
@@ -53,7 +53,7 @@
 
   h1 { font-size: 0.95rem; font-weight: 600; letter-spacing: 0.02em; margin: 0; text-transform: uppercase; }
   h1 span { color: var(--brass); }
-  .sottotitolo { color: var(--ink-muted); font-size: 0.7rem; margin: 0.2rem 0 0; }
+  .sottotitolo { color: var(--ink-muted); font-size: 0.75rem; margin: 0.2rem 0 0; }
 
   .barra-link-contenitore {
     position: relative;
@@ -80,7 +80,7 @@
   }
   .barra-link::-webkit-scrollbar { display: none; }
   .barra-link a {
-    color: var(--brass); font-size: 0.68rem; text-decoration: none;
+    color: var(--brass); font-size: 0.75rem; text-decoration: none;
     padding: 0.32rem 0.65rem; border: 1px solid var(--brass-dim); border-radius: 20px; white-space: nowrap;
     flex-shrink: 0;
   }
@@ -108,12 +108,12 @@
 
   .etichetta-orario { font-size: 1.05rem; font-weight: 600; }
   .etichetta-orario .giorno-rel { color: var(--brass); }
-  .etichetta-orario .fuori-copertura { color: var(--ink-faint); font-size: 0.7rem; font-weight: 400; display: block; margin-top: 0.1rem; }
+  .etichetta-orario .fuori-copertura { color: var(--ink-faint); font-size: 0.75rem; font-weight: 400; display: block; margin-top: 0.1rem; }
 
   .pillole-giorno { display: flex; gap: 0.4rem; margin-left: auto; flex-wrap: wrap; }
   .pillola-giorno {
     background: var(--bg-panel-raised); border: 1px solid var(--line); color: var(--ink-muted);
-    font-family: 'Space Grotesk', sans-serif; font-size: 0.72rem; padding: 0.35rem 0.7rem;
+    font-family: 'Space Grotesk', sans-serif; font-size: 0.75rem; padding: 0.35rem 0.7rem;
     border-radius: 20px; cursor: pointer;
   }
   .pillola-giorno.attiva { background: var(--brass); color: var(--bg-abyss); border-color: var(--brass); }
@@ -140,14 +140,14 @@
     border: 2px solid var(--brass); box-shadow: 0 0 0 3px rgba(10,28,36,0.6); flex: none;
   }
   .etichetta-roseto {
-    font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 0.72rem; color: var(--ink);
+    font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 0.75rem; color: var(--ink);
     background: rgba(10,28,36,0.75); padding: 0.1rem 0.4rem; border-radius: 5px; white-space: nowrap;
   }
   .canvas-campo-vento { position: absolute; top: 0; left: 0; pointer-events: none; }
 
-  .legenda-campo { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.7rem; font-size: 0.68rem; color: var(--ink-muted); }
+  .legenda-campo { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.7rem; font-size: 0.75rem; color: var(--ink-muted); }
   .barra-legenda-campo { flex: 1; height: 10px; border-radius: 5px; background: linear-gradient(90deg, #3d4ea1, #2f80b0, #2fae7a, #8ec73f, #e8c93c, #e2723a, #b93c96); }
-  .barra-legenda-campo-etichette { display: flex; justify-content: space-between; font-size: 0.62rem; color: var(--ink-faint); margin-top: 0.15rem; }
+  .barra-legenda-campo-etichette { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--ink-faint); margin-top: 0.15rem; }
 
   .switch-variabile { display: flex; gap: 0.4rem; background: var(--bg-panel-raised); border-radius: 20px; padding: 0.25rem; }
   .chip-variabile {
@@ -175,26 +175,26 @@
     position: sticky; left: 0; z-index: 1; margin-left: -0.7rem; padding-left: 0.7rem;
   }
   .riga-oraria-dato > *:first-child { background: var(--bg-panel); }
-  .riga-oraria-dato.riga-attiva > *:first-child { background: var(--brass-dim); }
+  .riga-oraria-dato.riga-attiva > *:first-child { background: #2A3B33; box-shadow: inset 3px 0 0 var(--brass); }
   .intestazione-tabella-oraria {
     position: sticky; top: 0; background: var(--bg-panel-raised); color: var(--ink-faint);
-    font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.04em; z-index: 2;
+    font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; z-index: 2;
   }
   .intestazione-tabella-oraria > *:first-child { background: var(--bg-panel-raised); z-index: 3; }
   .riga-oraria-dato { cursor: pointer; background: var(--bg-panel); }
   .riga-oraria-dato:active { background: var(--bg-panel-raised); }
-  .riga-oraria-dato.riga-attiva { background: var(--brass-dim); }
+  .riga-oraria-dato.riga-attiva { background: #2A3B33; }
   .riga-oraria-dato .cella-vento { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; }
   .riga-oraria-dato .riga-vento-principale { display: flex; align-items: center; gap: 0.3rem; }
   .riga-oraria-dato .freccia-vento-tabella { display: inline-block; font-size: 0.85rem; }
-  .riga-oraria-dato .nome-vento-riga { font-size: 0.66rem; color: var(--ink-faint); white-space: nowrap; }
-  .riga-oraria-dato .giorno-riga { color: var(--ink-faint); font-size: 0.66rem; display: block; }
+  .riga-oraria-dato .nome-vento-riga { font-size: 0.72rem; color: var(--ink-faint); white-space: nowrap; }
+  .riga-oraria-dato .giorno-riga { color: var(--ink-faint); font-size: 0.72rem; display: block; }
   .valore-severo-verde { color: var(--flag-verde); }
   .valore-severo-giallo { color: var(--flag-giallo); }
   .valore-severo-rosso { color: var(--flag-rosso); font-weight: 600; }
 
   .suggerimento-scroll {
-    display: none; font-size: 0.66rem; color: var(--ink-faint); text-align: center;
+    display: none; font-size: 0.72rem; color: var(--ink-faint); text-align: center;
     padding: 0.3rem 0; letter-spacing: 0.02em;
   }
   @media (max-width: 560px) {
@@ -208,14 +208,14 @@
   .popup-punto b { color: var(--ink); }
 
   /* --- Legenda ------------------------------------------------------------ */
-  .legenda { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 0.8rem; font-size: 0.72rem; color: var(--ink-muted); }
+  .legenda { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 0.8rem; font-size: 0.75rem; color: var(--ink-muted); }
   .legenda span.pallino { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 0.35rem; }
 
   /* --- Riepilogo punto selezionato ------------------------------------- */
-  .titolo-sezione { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); margin: 0 0 0.7rem; }
+  .titolo-sezione { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); margin: 0 0 0.7rem; }
   .griglia-dati { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0.7rem; }
   .cella-dato { background: var(--bg-panel-raised); border-radius: 10px; padding: 0.65rem 0.8rem; }
-  .cella-dato .etichetta { font-size: 0.68rem; color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.04em; }
+  .cella-dato .etichetta { font-size: 0.75rem; color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.04em; }
   .cella-dato .valore { font-size: 1.15rem; font-weight: 600; margin-top: 0.15rem; }
   .cella-dato .valore.verde { color: var(--flag-verde); }
   .cella-dato .valore.giallo { color: var(--flag-giallo); }
@@ -225,14 +225,14 @@
 
   .selettore-punti { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
   .gruppo-selettore { margin-bottom: 0.5rem; }
-  .gruppo-selettore .etichetta-gruppo { font-size: 0.66rem; color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 0.35rem; }
+  .gruppo-selettore .etichetta-gruppo { font-size: 0.72rem; color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 0.35rem; }
   .chip-punto {
     background: var(--bg-panel-raised); border: 1px solid var(--line); color: var(--ink-muted);
-    font-size: 0.72rem; padding: 0.3rem 0.65rem; border-radius: 20px; cursor: pointer;
+    font-size: 0.75rem; padding: 0.3rem 0.65rem; border-radius: 20px; cursor: pointer;
   }
   .chip-punto.attivo { background: var(--brass-dim); color: var(--ink); border-color: var(--brass); }
 
-  .nota-disclaimer { font-size: 0.7rem; color: var(--ink-faint); margin-top: 0.9rem; line-height: 1.5; }
+  .nota-disclaimer { font-size: 0.75rem; color: var(--ink-faint); margin-top: 0.9rem; line-height: 1.5; }
 
   .stato-caricamento, .stato-errore { text-align: center; padding: 3rem 1rem; color: var(--ink-muted); font-size: 0.85rem; }
   .stato-errore { color: var(--flag-rosso); }
@@ -257,7 +257,7 @@
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
   @media (max-width: 560px) { #mappa-previsione { height: 360px; } }
   .barra-link .link-esci {
-    background: transparent; color: var(--ink-muted); font-family: inherit; font-size: 0.68rem; padding: 0.32rem 0.65rem;
+    background: transparent; color: var(--ink-muted); font-family: inherit; font-size: 0.75rem; padding: 0.32rem 0.65rem;
     border: 1px solid var(--line); border-radius: 20px; white-space: nowrap; flex-shrink: 0; cursor: pointer; margin-left: auto;
   }
   /* Contorno visibile quando si naviga da tastiera (Tab). */
@@ -310,7 +310,7 @@
     <div id="mappa-previsione"></div>
     <div id="caricamento-mare" class="caricamento-mare" style="display:none;">Carico i dati mare della costa estesa… <span id="caricamento-mare-percentuale">0%</span></div>
     <div class="legenda-campo">
-      <span class="mono" id="unita-legenda-campo">kt</span>
+      <span class="mono" id="unita-legenda-campo">kn</span>
       <div style="flex:1;">
         <div class="barra-legenda-campo" id="barra-legenda-campo"></div>
         <div class="barra-legenda-campo-etichette" id="barra-legenda-campo-etichette"><span>0</span><span>5</span><span>10</span><span>20</span><span>30</span><span>40</span><span>60+</span></div>
@@ -1062,12 +1062,12 @@ function popolaTabellaOraria() {
     riga.dataset.indice = idx;
     riga.innerHTML = `
       <span><span class="giorno-riga">${giornoTesto}</span>${ora}</span>
-      <span class="cella-vento"><span class="riga-vento-principale"><span class="freccia-vento-tabella" style="transform:rotate(${rotazione}deg)">↑</span><span class="${classeVento}">${o.vento_nodi !== null ? o.vento_nodi.toFixed(0) : "--"} kt</span></span><span class="nome-vento-riga">${nomeVento(o.direzione_gradi)}</span></span>
-      <span class="${classeRaffica}" title="${o.raffica_fonte === "ensemble" ? "90° percentile su centinaia di membri ensemble" : "massimo tra i 5 modelli"}">${o.raffica_nodi !== null ? o.raffica_nodi.toFixed(0) : "--"} kt${o.raffica_fonte === "ensemble" ? "<span style=\"opacity:0.6;\">·</span>" : ""}</span>
+      <span class="cella-vento"><span class="riga-vento-principale"><span class="freccia-vento-tabella" style="transform:rotate(${rotazione}deg)">↑</span><span class="${classeVento}">${o.vento_nodi !== null ? o.vento_nodi.toFixed(0) : "--"} kn</span></span><span class="nome-vento-riga">${nomeVento(o.direzione_gradi)}</span></span>
+      <span class="${classeRaffica}" title="${o.raffica_fonte === "ensemble" ? "90° percentile su centinaia di membri ensemble" : "massimo tra i 5 modelli"}">${o.raffica_nodi !== null ? o.raffica_nodi.toFixed(0) : "--"} kn${o.raffica_fonte === "ensemble" ? "<span style=\"opacity:0.6;\">·</span>" : ""}</span>
       <span>${mareInfo.testo}${o.altezza_onda_m !== null ? " (" + o.altezza_onda_m.toFixed(1) + "m)" : ""}</span>
       <span class="${classePioggia}" title="${o.pioggia_fonte === "ensemble" ? `probabilità reale: ${o.pioggia_membri} previsioni indipendenti, quante prevedono pioggia in quell'ora` : "stima da un solo modello"}">${o.pioggia_perc !== null ? o.pioggia_perc + "%" : "--"}${o.pioggia_fonte === "ensemble" ? "<span style=\"opacity:0.6;\">·</span>" : ""}</span>
       <span>${o.temperatura_c !== null ? o.temperatura_c.toFixed(0) + "°" : "--"}</span>
-      ${o.garbino ? '<span style="grid-column:1/-1;color:var(--flag-rosso);font-size:0.68rem;padding-top:0.2rem;">⚠️ Rischio Garbino</span>' : ""}
+      ${o.garbino ? '<span style="grid-column:1/-1;color:var(--flag-rosso);font-size:0.75rem;padding-top:0.2rem;">⚠️ Rischio Garbino</span>' : ""}
     `;
     riga.addEventListener("click", () => {
       indiceOra = idx;
@@ -1234,7 +1234,7 @@ function aggiornaLegendaCampo() {
   const notaGenerica = document.getElementById("nota-legenda-generica");
 
   if (variabileCampo === "vento") {
-    unita.textContent = "kt";
+    unita.textContent = "kn";
     barra.style.background = "linear-gradient(90deg, #3d4ea1, #2f80b0, #2fae7a, #8ec73f, #e8c93c, #e2723a, #b93c96)";
     etichette.innerHTML = "<span>0</span><span>5</span><span>10</span><span>20</span><span>30</span><span>40</span><span>60+</span>";
     notaGenerica.textContent = "Il colore segue l'intensità del vento · le particelle mostrano dove soffia · dettaglio ora per ora di Roseto nella tabella qui sotto";
