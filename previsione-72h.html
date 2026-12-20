@@ -1054,13 +1054,11 @@ function formattaEtichettaRigaOraria(iso) {
 let indiceInizioTabella = 0; // fissato all'avvio: la tabella oraria parte da qui, non mostra ore già passate
 
 const PUNTI_BUSSOLA_16 = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO"];
-const NOMI_VENTO_8 = ["Tramontana", "Grecale", "Levante", "Scirocco", "Ostro", "Libeccio", "Ponente", "Maestrale"]; // N, NE, E, SE, S, SO, O, NO — la classica rosa dei venti adriatica
-
+// Sigla della direzione del vento (da dove soffia), rosa a 16 settori:
+// le stesse sigle della plancia e dell'area lidi.
 function nomeVento(direzioneGradi) {
-  if (direzioneGradi === null || direzioneGradi === undefined) return "";
-  const puntoBussola = PUNTI_BUSSOLA_16[Math.round(direzioneGradi / 22.5) % 16];
-  const nomeClassico = NOMI_VENTO_8[Math.round(direzioneGradi / 45) % 8];
-  return `${puntoBussola} (${nomeClassico})`;
+  if (typeof direzioneGradi !== "number" || !Number.isFinite(direzioneGradi)) return "";
+  return PUNTI_BUSSOLA_16[Math.round((((direzioneGradi % 360) + 360) % 360) / 22.5) % 16];
 }
 
 function popolaTabellaOraria() {
