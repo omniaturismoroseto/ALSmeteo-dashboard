@@ -1172,18 +1172,12 @@ function arcoSettore(cx, cy, raggioInterno, raggioEsterno, gradoInizio, gradoFin
   return `M ${x1} ${y1} A ${raggioEsterno} ${raggioEsterno} 0 0 1 ${x2} ${y2} L ${x3} ${y3} A ${raggioInterno} ${raggioInterno} 0 0 0 ${x4} ${y4} Z`;
 }
 
-// Nome tradizionale del vento (da dove soffia), come nella tabella della 72h:
-// più chiaro della sigla, e "O" (Ovest) non si confonde con uno zero.
-const NOMI_VENTO_CLASSICI = ["Tramontana", "Grecale", "Levante", "Scirocco", "Ostro", "Libeccio", "Ponente", "Maestrale"];
-function nomeVentoClassico(gradi) {
-  return NOMI_VENTO_CLASSICI[Math.round((((gradi % 360) + 360) % 360) / 45) % 8];
-}
-
+// Sigla della direzione del vento (da dove soffia), rosa a 16 settori con
+// le sigle italiane: O = Ovest. Stesse sigle dell'area lidi.
+const SIGLE_VENTO_16 = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO"];
 function nomeDirezioneVento(gradi) {
-  if (gradi === null || gradi === undefined) return "n/d";
-  const direzioni = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
-  const indice = Math.round(gradi / 45) % 8;
-  return direzioni[indice];
+  if (!eNumero(gradi)) return "n/d";
+  return SIGLE_VENTO_16[Math.round((((gradi % 360) + 360) % 360) / 22.5) % 16];
 }
 
 // Freccia + etichetta vento sulla mappa radar, dalla STESSA fonte usata
@@ -1322,7 +1316,7 @@ function renderPunti(ultimaRilevazione) {
 
     const valore = (v, decimali, unita) => (eNumero(v) ? v.toFixed(decimali) + unita : "—");
     const direzione = oraAttuale && eNumero(oraAttuale.direzione_consenso_gradi)
-      ? `${nomeVentoClassico(oraAttuale.direzione_consenso_gradi)} · ${oraAttuale.direzione_consenso_gradi.toFixed(0)}°`
+      ? `${nomeDirezioneVento(oraAttuale.direzione_consenso_gradi)} · ${oraAttuale.direzione_consenso_gradi.toFixed(0)}°`
       : "direzione n/d";
     const marea = oraMareAttuale && eNumero(oraMareAttuale.marea_m) ? oraMareAttuale.marea_m * 100 : null;
 
