@@ -69,6 +69,11 @@
   .piede-webcam { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 0.5rem; font-size: 0.72rem; color: var(--ink-faint); }
   .piede-webcam a { color: var(--ink-muted); }
   .nota-webcam { font-size: 0.78rem; color: var(--ink-muted); line-height: 1.5; margin: 0 0 1rem; }
+  .solo-sito { margin-top: 1.5rem; }
+  .elenco-solo-sito { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .btn-solo-sito { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.6rem 0.9rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-panel-raised); color: var(--ink); text-decoration: none; font-size: 0.85rem; min-width: 180px; flex: 1 1 180px; }
+  .btn-solo-sito span { color: var(--ink-muted); font-size: 0.75rem; }
+  .btn-solo-sito:hover { border-color: var(--brass); }
   @media (max-width: 760px) { .griglia-webcam { grid-template-columns: minmax(0, 1fr); } }
 
   .schermata-login { position: fixed; inset: 0; background: var(--bg-abyss); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 1.25rem; }
@@ -128,8 +133,13 @@
 </header>
 
 <main id="contenuto-principale" style="display:none;">
-  <p class="nota-webcam">Webcam di siti esterni, non gestite da noi: a volte possono essere spente o in manutenzione. Se un video non parte, usate "apri sul sito".</p>
+  <p class="nota-webcam">Webcam di siti esterni, non gestite da noi: a volte possono essere spente o in manutenzione. Mostrano le immagini delle ultime 24 ore: premete ▶ per scorrerle. Se un video non parte, usate "apri sul sito".</p>
   <div class="griglia-webcam" id="griglia-webcam"></div>
+  <section class="pannello solo-sito">
+    <h2 class="sezione-titolo">Si vedono solo sul loro sito</h2>
+    <p class="nota-webcam">Queste webcam non permettono di essere mostrate dentro altre app: si aprono in una nuova scheda.</p>
+    <div class="elenco-solo-sito" id="elenco-solo-sito"></div>
+  </section>
 </main>
 
 <div id="schermata-login" class="schermata-login">
@@ -174,33 +184,27 @@ const WEBCAM = [
     fonte: "Windy",
   },
   {
-    zona: "Martinsicuro · Villa Rosa",
-    dove: "",
-    video: null, // nessuna webcam sul mare trovata da incorporare
-    sito: null,
-    fonte: "",
+    zona: "San Benedetto del Tronto",
+    dove: "Porto",
+    video: "https://webcams.windy.com/webcams/public/embed/player/1619853203/day",
+    sito: "https://www.windy.com/webcams/1619853203",
+    fonte: "Windy · vedetta.org",
   },
   {
-    zona: "Alba Adriatica",
-    dove: "Spiaggia",
-    video: "https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/spiaggia-alba-adriatica.html",
-    sito: "https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/spiaggia-alba-adriatica.html",
-    fonte: "SkylineWebcams",
+    zona: "Tortoreto Lido",
+    dove: "Spiaggia, Bagni Odeon",
+    video: "https://webcams.windy.com/webcams/public/embed/player/1199888126/day",
+    sito: "https://www.windy.com/webcams/1199888126",
+    fonte: "Windy · Bagni Odeon",
   },
-  {
-    zona: "Alba Adriatica",
-    dove: "Lungomare Marconi",
-    video: "https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/lungomare-marconi-alba-adriatica.html",
-    sito: "https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/lungomare-marconi-alba-adriatica.html",
-    fonte: "SkylineWebcams",
-  },
-  {
-    zona: "Giulianova",
-    dove: "Spiaggia di Giulianova Lido",
-    video: "https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/spiaggia-giulianova-lido.html",
-    sito: "https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/spiaggia-giulianova-lido.html",
-    fonte: "SkylineWebcams",
-  },
+];
+
+// Webcam che il loro sito non lascia mostrare dentro altre pagine
+// (SkylineWebcams blocca l'incorporamento): solo pulsante per aprirle.
+const WEBCAM_SOLO_SITO = [
+  { zona: "Alba Adriatica", dove: "Spiaggia", sito: "https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/spiaggia-alba-adriatica.html" },
+  { zona: "Alba Adriatica", dove: "Lungomare Marconi", sito: "https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/lungomare-marconi-alba-adriatica.html" },
+  { zona: "Giulianova", dove: "Spiaggia del Lido", sito: "https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/spiaggia-giulianova-lido.html" },
 ];
 
 function mostraWebcam() {
@@ -241,6 +245,16 @@ function mostraWebcam() {
       scheda.appendChild(piede);
     }
     griglia.appendChild(scheda);
+  }
+  const elenco = document.getElementById("elenco-solo-sito");
+  for (const w of WEBCAM_SOLO_SITO) {
+    const link = document.createElement("a");
+    link.className = "btn-solo-sito";
+    link.href = w.sito; link.target = "_blank"; link.rel = "noopener noreferrer";
+    link.innerHTML = `<strong></strong><span></span>`;
+    link.querySelector("strong").textContent = w.zona;
+    link.querySelector("span").textContent = w.dove + " ↗";
+    elenco.appendChild(link);
   }
 }
 
