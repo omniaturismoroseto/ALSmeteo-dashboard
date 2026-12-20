@@ -78,6 +78,17 @@
   .btn-telefono { background: var(--flag-giallo); color: #1A1206; }
   .telefono-mancante { color: var(--flag-rosso); font-weight: 600; }
   button.btn-azione:disabled { opacity: 0.5; cursor: default; }
+  /* Area lidi: bacheca e segnalazioni */
+  .nota-area { font-size: 0.8rem; color: var(--ink-muted); line-height: 1.45; margin: 0 0 0.7rem; }
+  .nota-area a { color: var(--brass); }
+  #bacheca-testo { width: 100%; background: var(--bg-panel-raised); border: 1px solid var(--line); color: var(--ink); font-family: inherit; font-size: 0.9rem; padding: 0.6rem 0.7rem; border-radius: 8px; resize: vertical; }
+  .opzioni-bacheca { display: flex; flex-direction: column; gap: 0.35rem; margin: 0.6rem 0; font-size: 0.85rem; color: var(--ink-muted); }
+  .opzioni-bacheca label { display: flex; gap: 0.45rem; align-items: center; cursor: pointer; }
+  .testo-voce { font-size: 0.88rem; line-height: 1.45; margin-top: 0.3rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .badge-mini { font-size: 0.7rem; font-weight: 600; padding: 0.1rem 0.4rem; border-radius: 4px; background: var(--bg-panel-raised); color: var(--brass); margin-right: 0.3rem; }
+  .badge-nuova { background: #3D2F0C; color: #F0B429; }
+  .voce-lido.nuova { border-left: 3px solid #F0B429; padding-left: 0.7rem; }
+  .scelta-punto { background: var(--bg-panel-raised); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; font-family: inherit; font-size: 0.8rem; padding: 0.35rem 0.4rem; }
   /* Telefono: prima i 4 pulsanti stavano su una riga sola e allargavano la
      pagina oltre lo schermo; ora vanno sotto il nome e a capo se serve. */
   @media (max-width: 640px) {
@@ -177,6 +188,24 @@
   <div class="pannello">
     <div class="sezione-titolo">Lidi attivi</div>
     <div id="lista-attivi"><div class="messaggio-stato">Caricamento…</div></div>
+  </div>
+
+  <!-- Area riservata ai lidi (lidi/): segnalazioni ricevute e bacheca. -->
+  <div class="pannello" id="segnalazioni">
+    <div class="sezione-titolo">Segnalazioni dai lidi</div>
+    <div id="lista-segnalazioni"><div class="messaggio-stato">Caricamento…</div></div>
+  </div>
+
+  <div class="pannello" id="bacheca">
+    <div class="sezione-titolo">Bacheca dell'area lidi</div>
+    <p class="nota-area">Quello che pubblicate qui lo vedono tutti i lidi attivi nella loro area riservata (<a href="lidi/" target="_blank" rel="noopener">apri l'area lidi</a>). I messaggi mandati ai lidi dalla plancia o con "✉️ Messaggio" ci finiscono da soli.</p>
+    <textarea id="bacheca-testo" rows="4" maxlength="4000" placeholder="Scrivi una comunicazione per tutti i lidi…"></textarea>
+    <div class="opzioni-bacheca">
+      <label><input type="checkbox" id="bacheca-fissato"> 📌 In evidenza (resta in alto)</label>
+      <label><input type="checkbox" id="bacheca-telegram"> ✈️ Manda anche su Telegram a tutti i lidi attivi</label>
+    </div>
+    <button type="button" class="btn-azione btn-messaggio" id="bacheca-pubblica">Pubblica</button>
+    <div id="lista-bacheca" style="margin-top:1rem;"><div class="messaggio-stato">Caricamento…</div></div>
   </div>
 </main>
 
@@ -389,6 +418,11 @@ async function caricaAttivi() {
           <div class="nome-lido">${escapeHtml(dati.nomeLido || "senza nome")}</div>
           <div class="dettaglio-lido mono">chat_id: ${escapeHtml(doc.id)}${dati.approvatoIl ? " · attivo dal " + escapeHtml(new Date(dati.approvatoIl).toLocaleDateString("it-IT")) : ""}</div>
           <div class="dettaglio-lido mono">📱 ${dati.telefono ? escapeHtml(dati.telefono) : "<span class=\"telefono-mancante\">non fornito</span>"}</div>
+          <label class="dettaglio-lido">Punto per l'area lidi:
+            <select class="scelta-punto" aria-label="Punto di riferimento di ${escapeHtml(dati.nomeLido || "questo lido")}">
+              ${Object.entries(PUNTI_AREA_LIDI).map(([id, nome]) => `<option value="${id}" ${(dati.puntoRiferimento || "roseto_nord") === id ? "selected" : ""}>${nome}</option>`).join("")}
+            </select>
+          </label>
         </div>
         <div class="azioni-lido">
           <button class="btn-azione btn-messaggio" data-azione="messaggio">✉️ Messaggio</button>
@@ -398,6 +432,20 @@ async function caricaAttivi() {
         </div>
       </div>`;
   }).join("");
+
+  contenitore.querySelectorAll(".scelta-punto").forEach((scelta) => {
+    scelta.addEventListener("change", async () => {
+      const chatId = scelta.closest(".voce-lido").getAttribute("data-chat-id");
+      scelta.disabled = true;
+      try {
+        await chiamaAreaLidi({ azione: "punto", chatId, punto: scelta.value });
+      } catch (errore) {
+        alert(`Errore: ${errore.message}`);
+      } finally {
+        scelta.disabled = false;
+      }
+    });
+  });
 
   contenitore.querySelectorAll(".btn-azione").forEach((bottone) => {
     bottone.addEventListener("click", async () => {
@@ -471,16 +519,104 @@ async function caricaAttivi() {
   });
 }
 
+// --- Area riservata ai lidi: segnalazioni e bacheca --------------------------
+const URL_AREA_LIDI_GESTIONE = "https://europe-west1-app-segnalazioni-omnia-roseto.cloudfunctions.net/gestioneAreaLidi";
+const PUNTI_AREA_LIDI = { roseto_nord: "Roseto Nord", roseto_sud: "Roseto Sud", pineto: "Pineto" };
+const ORIGINI_BACHECA = { plancia: "dalla plancia", gestione: "messaggio a un lido", bacheca: "pubblicata qui" };
+
+async function chiamaAreaLidi(corpo) {
+  const idToken = await auth.currentUser.getIdToken();
+  const risposta = await fetch(URL_AREA_LIDI_GESTIONE, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+    body: JSON.stringify(corpo),
+  });
+  const dati = await risposta.json().catch(() => ({}));
+  if (!risposta.ok) throw new Error(dati.errore || `Errore ${risposta.status}`);
+  return dati;
+}
+
+// Testo di un messaggio senza i tag HTML di Telegram (<b> ecc.), per l'elenco.
+const testoSemplice = (html) => escapeHtml(String(html || "").replace(/<[^>]*>/g, ""));
+const dataOra = (iso) => (iso ? new Date(iso).toLocaleString("it-IT", { timeZone: "Europe/Rome", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
+
+async function caricaAreaLidi() {
+  const { bacheca, segnalazioni } = await chiamaAreaLidi({ azione: "elenco" });
+  const nomiLidi = Object.fromEntries([...document.querySelectorAll("#lista-attivi .voce-lido")].map((v) => [v.getAttribute("data-chat-id"), v.querySelector(".nome-lido").textContent]));
+  const TIPI = { mare: "🌊 Mare", corrente: "🌀 Corrente", meteo: "⛅ Meteo", altro: "📝 Altro" };
+
+  const contSegn = document.getElementById("lista-segnalazioni");
+  contSegn.innerHTML = segnalazioni.length ? segnalazioni.map((s) => `
+    <div class="voce-lido ${s.stato === "nuova" ? "nuova" : ""}" data-id="${escapeHtml(s.id)}">
+      <div class="info-lido">
+        <div class="nome-lido">${s.stato === "nuova" ? `<span class="badge-mini badge-nuova">Nuova</span>` : ""}${escapeHtml(s.nomeLido)} · ${escapeHtml(TIPI[s.tipo] || s.tipo)}</div>
+        <div class="dettaglio-lido mono">${escapeHtml(dataOra(s.creataIl))}${s.stato === "vista" && s.vistaDa ? " · vista da " + escapeHtml(s.vistaDa) : ""}</div>
+        <div class="testo-voce">${escapeHtml(s.testo)}</div>
+      </div>
+      <div class="azioni-lido">${s.stato === "nuova" ? `<button class="btn-azione btn-modifica" data-azione-segn="vista">✓ Vista</button>` : ""}</div>
+    </div>`).join("") : `<div class="messaggio-stato">Nessuna segnalazione ricevuta.</div>`;
+  contSegn.querySelectorAll('[data-azione-segn="vista"]').forEach((b) => b.addEventListener("click", async () => {
+    b.disabled = true;
+    try { await chiamaAreaLidi({ azione: "segnalazioneVista", id: b.closest(".voce-lido").getAttribute("data-id") }); await caricaAreaLidi(); }
+    catch (errore) { alert(`Errore: ${errore.message}`); b.disabled = false; }
+  }));
+
+  const contBach = document.getElementById("lista-bacheca");
+  contBach.innerHTML = bacheca.length ? bacheca.map((v) => `
+    <div class="voce-lido" data-id="${escapeHtml(v.id)}">
+      <div class="info-lido">
+        <div class="dettaglio-lido mono">${v.fissato ? `<span class="badge-mini">📌 In evidenza</span>` : ""}${escapeHtml(dataOra(v.creatoIl))} · ${escapeHtml(ORIGINI_BACHECA[v.origine] || "")}${v.soloPer ? " · solo per " + escapeHtml(nomiLidi[v.soloPer] || "un lido") : ""}</div>
+        <div class="testo-voce">${testoSemplice(v.testo)}</div>
+      </div>
+      <div class="azioni-lido">
+        ${v.soloPer ? "" : `<button class="btn-azione btn-modifica" data-azione-bach="fissa" data-fissato="${v.fissato ? "1" : "0"}">${v.fissato ? "Togli evidenza" : "📌 Evidenza"}</button>`}
+        <button class="btn-azione btn-revoca" data-azione-bach="elimina">Elimina</button>
+      </div>
+    </div>`).join("") : `<div class="messaggio-stato">Bacheca vuota.</div>`;
+  contBach.querySelectorAll("[data-azione-bach]").forEach((b) => b.addEventListener("click", async () => {
+    const id = b.closest(".voce-lido").getAttribute("data-id");
+    const azione = b.getAttribute("data-azione-bach");
+    if (azione === "elimina" && !confirm("Eliminare questa comunicazione dalla bacheca dei lidi? (Su Telegram resta.)")) return;
+    b.disabled = true;
+    try {
+      await chiamaAreaLidi(azione === "fissa" ? { azione, id, fissato: b.getAttribute("data-fissato") !== "1" } : { azione, id });
+      await caricaAreaLidi();
+    } catch (errore) { alert(`Errore: ${errore.message}`); b.disabled = false; }
+  }));
+}
+
+document.getElementById("bacheca-pubblica").addEventListener("click", async () => {
+  const bottone = document.getElementById("bacheca-pubblica");
+  const testo = document.getElementById("bacheca-testo").value.trim();
+  const ancheTelegram = document.getElementById("bacheca-telegram").checked;
+  if (!testo) return;
+  if (!confirm(ancheTelegram ? "Pubblicare in bacheca e mandare su Telegram a tutti i lidi attivi?" : "Pubblicare nella bacheca dei lidi?")) return;
+  bottone.disabled = true;
+  try {
+    const esito = await chiamaAreaLidi({ azione: "pubblica", testo, fissato: document.getElementById("bacheca-fissato").checked, ancheTelegram });
+    document.getElementById("bacheca-testo").value = "";
+    document.getElementById("bacheca-fissato").checked = false;
+    document.getElementById("bacheca-telegram").checked = false;
+    if (ancheTelegram) alert(`Pubblicata e inviata su Telegram a ${esito.numeroLidi} ${esito.numeroLidi === 1 ? "lido" : "lidi"}.`);
+    await caricaAreaLidi();
+  } catch (errore) {
+    alert(`Errore: ${errore.message}`);
+  } finally {
+    bottone.disabled = false;
+  }
+});
+
 async function caricaTutto() {
   await caricaStatoStagione();
   // Un errore di lettura (rete, permessi) non deve lasciare "Caricamento…"
   // per sempre: lo mostriamo nel pannello interessato.
-  for (const [carica, idContenitore] of [[caricaRichieste, "lista-richieste"], [caricaAttivi, "lista-attivi"]]) {
+  for (const [carica, idContenitore] of [[caricaRichieste, "lista-richieste"], [caricaAttivi, "lista-attivi"], [caricaAreaLidi, "lista-segnalazioni"]]) {
     try {
       await carica();
     } catch (errore) {
       console.error(errore);
       document.getElementById(idContenitore).innerHTML = `<div class="messaggio-stato">Errore nel caricamento: ${escapeHtml(errore.message)}</div>`;
+      if (carica === caricaAreaLidi) document.getElementById("lista-bacheca").innerHTML = document.getElementById(idContenitore).innerHTML;
     }
   }
 }
