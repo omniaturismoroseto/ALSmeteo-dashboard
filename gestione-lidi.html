@@ -91,6 +91,20 @@
   .badge-mini { font-size: 0.7rem; font-weight: 600; padding: 0.1rem 0.4rem; border-radius: 4px; background: var(--bg-panel-raised); color: var(--brass); margin-right: 0.3rem; }
   .badge-nuova { background: #3D2F0C; color: #F0B429; }
   .voce-lido.nuova { border-left: 3px solid #F0B429; padding-left: 0.7rem; }
+  /* Pulsanti delle sezioni: se ne vede una alla volta */
+  .barra-sezioni { display: flex; gap: 0.45rem; flex-wrap: wrap; margin-bottom: 0.7rem; }
+  .btn-sezione { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 40px; background: var(--bg-panel); color: var(--ink); border: 1px solid var(--line); border-radius: 20px; padding: 0.45rem 0.95rem; font-family: 'Space Grotesk', sans-serif; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+  .btn-sezione:hover { border-color: var(--brass-dim); }
+  .btn-sezione.attiva { background: var(--brass); color: #1A1206; border-color: var(--brass); }
+  .conteggio-sezione:empty { display: none; }
+  .conteggio-sezione { background: #F0B429; color: #1A1206; font-size: 0.72rem; font-weight: 700; padding: 0.05rem 0.45rem; border-radius: 10px; }
+  .conteggio-sezione.neutro { background: var(--bg-panel-raised); color: var(--ink-muted); }
+  .btn-sezione.attiva .conteggio-sezione { background: #1A1206; color: #F0B429; }
+  .sezione[hidden] { display: none !important; }
+  @media (max-width: 640px) {
+    .barra-sezioni { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .btn-sezione { justify-content: center; padding: 0.5rem 0.5rem; }
+  }
   /* Barra azioni in cima e riquadri che si aprono solo su richiesta */
   .barra-azioni { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
   .barra-azioni .btn-azione { display: inline-flex; align-items: center; border: none; border-radius: 6px; padding: 0.65rem 1.1rem; font-family: 'Space Grotesk', sans-serif; font-size: 0.85rem; font-weight: 600; cursor: pointer; text-decoration: none; }
@@ -201,6 +215,15 @@
 </header>
 
 <main id="contenuto-principale" style="display:none;">
+  <!-- Un pulsante per ogni sezione: se ne vede una alla volta. -->
+  <nav class="barra-sezioni" aria-label="Sezioni">
+    <button type="button" class="btn-sezione" data-sezione="segnalazioni">📨 Segnalazioni<span class="conteggio-sezione" id="conta-segnalazioni"></span></button>
+    <button type="button" class="btn-sezione" data-sezione="richieste">📝 Richieste<span class="conteggio-sezione" id="conta-richieste"></span></button>
+    <button type="button" class="btn-sezione" data-sezione="attivi">🏖️ Lidi attivi<span class="conteggio-sezione neutro" id="conta-attivi"></span></button>
+    <button type="button" class="btn-sezione" data-sezione="bacheca">📌 Bacheca</button>
+    <button type="button" class="btn-sezione" data-sezione="informazioni">ℹ️ Info utili</button>
+    <button type="button" class="btn-sezione" data-sezione="servizio">📅 Periodo di servizio</button>
+  </nav>
   <div class="barra-azioni">
     <button type="button" class="btn-azione btn-messaggio" id="apri-bacheca" aria-expanded="false" aria-controls="scrivi-bacheca">📣 Scrivi in bacheca</button>
     <a class="btn-azione btn-modifica" href="lidi/" target="_blank" rel="noopener" style="text-decoration:none;">🏖️ Apri l'area lidi</a>
@@ -222,34 +245,34 @@
   </div>
 
   <!-- Segnalazioni dei lidi: in cima, così una nuova si vede subito. -->
-  <div class="pannello" id="segnalazioni">
+  <div class="pannello sezione" id="segnalazioni">
     <div class="sezione-titolo">Segnalazioni dai lidi<span id="conteggio-segnalazioni"></span></div>
     <div id="lista-segnalazioni"><div class="messaggio-stato">Caricamento…</div></div>
   </div>
 
-  <div class="pannello">
-    <div class="sezione-titolo">Stato del servizio</div>
+  <div class="pannello sezione" id="servizio">
+    <div class="sezione-titolo">Periodo di servizio</div>
     <div id="stato-stagione"><div class="messaggio-stato">Caricamento…</div></div>
   </div>
 
-  <div class="pannello">
+  <div class="pannello sezione" id="richieste">
     <div class="sezione-titolo">Richieste in attesa</div>
     <div id="lista-richieste"><div class="messaggio-stato">Caricamento…</div></div>
   </div>
 
-  <div class="pannello">
+  <div class="pannello sezione" id="attivi">
     <div class="sezione-titolo">Lidi attivi</div>
     <div id="lista-attivi"><div class="messaggio-stato">Caricamento…</div></div>
   </div>
 
 
-  <div class="pannello" id="bacheca">
+  <div class="pannello sezione" id="bacheca">
     <div class="sezione-titolo">Bacheca dell'area lidi</div>
     <p class="nota-area">Messaggi che i lidi vedono nella loro area. Per scriverne uno nuovo usate <b>📣 Scrivi in bacheca</b> in alto. I messaggi mandati ai lidi dalla plancia o con "✉️ Messaggio" ci finiscono da soli.</p>
     <div id="lista-bacheca"><div class="messaggio-stato">Caricamento…</div></div>
   </div>
 
-  <div class="pannello" id="informazioni">
+  <div class="pannello sezione" id="informazioni">
     <div class="sezione-titolo">Informazioni utili dell'area lidi</div>
     <p class="nota-area">Sono le schede fisse della sezione <b>Info utili</b> dell'area lidi: numeri utili, procedure, regolamenti… Restano finché non le eliminate e i lidi le vedono nell'ordine qui sotto (cambiatelo con ↑ ↓).</p>
     <div id="lista-informazioni"><div class="messaggio-stato">Caricamento…</div></div>
@@ -428,6 +451,7 @@ async function caricaRichieste() {
   const contenitore = document.getElementById("lista-richieste");
   const snap = await getDocs(query(collection(db, "richiesteLidi"), where("stato", "==", "in_attesa_approvazione")));
 
+  document.getElementById("conta-richieste").textContent = snap.docs.length || "";
   if (snap.empty) {
     contenitore.innerHTML = `<div class="messaggio-stato">Nessuna richiesta in attesa.</div>`;
     return;
@@ -473,6 +497,7 @@ async function caricaAttivi() {
   const contenitore = document.getElementById("lista-attivi");
   const snap = await getDocs(query(collection(db, "destinatariLidi"), where("stato", "==", "attivo")));
 
+  document.getElementById("conta-attivi").textContent = snap.docs.length || "";
   if (snap.empty) {
     contenitore.innerHTML = `<div class="messaggio-stato">Nessun lido ancora attivo.</div>`;
     return;
@@ -628,6 +653,7 @@ async function caricaAreaLidi() {
   const viste = segnalazioni.filter((s) => s.stato !== "nuova");
   const vistePrimaAperte = !!contSegn.querySelector(".gia-viste[open]");
   document.getElementById("segnalazioni").classList.toggle("ci-sono-nuove", nuove.length > 0);
+  document.getElementById("conta-segnalazioni").textContent = nuove.length || "";
   document.getElementById("conteggio-segnalazioni").innerHTML = nuove.length ? `<span class="conteggio-nuove">${nuove.length} ${nuove.length === 1 ? "nuova" : "nuove"}</span>` : "";
   contSegn.innerHTML = (nuove.length ? nuove.map(voceSegnalazione).join("") : `<div class="nessuna-nuova">✓ Nessuna segnalazione nuova.</div>`)
     + (viste.length ? `<details class="gia-viste"${vistePrimaAperte ? " open" : ""}><summary>Già viste (${viste.length})</summary>${viste.map(voceSegnalazione).join("")}</details>` : "");
@@ -755,6 +781,24 @@ document.getElementById("info-salva").addEventListener("click", async () => {
   }
 });
 
+// --- Sezioni: un pulsante per sezione, se ne vede una alla volta ------------
+// Si apre quella indicata nell'indirizzo (es. gestione-lidi.html#segnalazioni,
+// il link della plancia), altrimenti le segnalazioni.
+const SEZIONI = [...document.querySelectorAll(".btn-sezione")].map((b) => b.dataset.sezione);
+function mostraSezione(id, { aggiornaIndirizzo = true } = {}) {
+  if (!SEZIONI.includes(id)) id = "segnalazioni";
+  SEZIONI.forEach((s) => { document.getElementById(s).hidden = s !== id; });
+  document.querySelectorAll(".btn-sezione").forEach((b) => {
+    const attiva = b.dataset.sezione === id;
+    b.classList.toggle("attiva", attiva);
+    b.setAttribute("aria-pressed", String(attiva));
+  });
+  if (aggiornaIndirizzo) history.replaceState(null, "", "#" + id);
+}
+document.querySelectorAll(".btn-sezione").forEach((b) => b.addEventListener("click", () => mostraSezione(b.dataset.sezione)));
+window.addEventListener("hashchange", () => mostraSezione(location.hash.slice(1), { aggiornaIndirizzo: false }));
+mostraSezione(location.hash.slice(1), { aggiornaIndirizzo: false });
+
 function apriScriviBacheca(apri) {
   const riquadro = document.getElementById("scrivi-bacheca");
   riquadro.hidden = !apri;
@@ -778,6 +822,7 @@ document.getElementById("bacheca-pubblica").addEventListener("click", async () =
     document.getElementById("bacheca-telegram").checked = false;
     if (ancheTelegram) alert(`Pubblicata e inviata su Telegram a ${esito.numeroLidi} ${esito.numeroLidi === 1 ? "lido" : "lidi"}.`);
     apriScriviBacheca(false);
+    mostraSezione("bacheca");
     await caricaAreaLidi();
   } catch (errore) {
     alert(`Errore: ${errore.message}`);
