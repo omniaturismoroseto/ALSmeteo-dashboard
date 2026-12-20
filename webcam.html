@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Webcam — Omnia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0A1C24">
+<link rel="apple-touch-icon" href="icona-192.png">
+<style>
+  :root {
+    --bg-abyss: #0A1C24; --bg-panel: #0F2733; --bg-panel-raised: #163542;
+    --ink: #E8F0EE; --ink-muted: #7FA0A8; --ink-faint: #7896A0;
+    --brass: #C99B4A; --brass-dim: #8C6E3B; --line: #234653;
+    --flag-verde: #2F9E44; --flag-giallo: #F0B429; --flag-rosso: #E0393E;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg-abyss); color: var(--ink); font-family: 'Space Grotesk', sans-serif; padding: 0 0 3rem; }
+  .mono { font-family: 'IBM Plex Mono', monospace; }
+  header { padding: 0.85rem 1rem 0.65rem; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 0.95rem; font-weight: 600; letter-spacing: 0.02em; margin: 0; text-transform: uppercase; }
+  h1 span { color: var(--brass); }
+  p.sottotitolo { margin: 0.2rem 0 0; font-size: 0.75rem; color: var(--ink-muted); }
+  .barra-link-contenitore {
+    position: relative;
+    margin-top: 0.55rem;
+  }
+
+  .barra-link-contenitore::after {
+    content: "";
+    position: absolute;
+    top: 0; right: 0; bottom: 2px;
+    width: 28px;
+    background: linear-gradient(to right, transparent, var(--bg-abyss));
+    pointer-events: none;
+  }
+
+  .barra-link-contenitore.fine-scroll::after {
+    display: none;
+  }
+
+  .barra-link {
+    display: flex; gap: 0.5rem; align-items: center;
+    flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; padding-bottom: 2px;
+  }
+  .barra-link::-webkit-scrollbar { display: none; }
+  .barra-link a {
+    color: var(--brass); font-size: 0.75rem; text-decoration: none; padding: 0.32rem 0.65rem;
+    border: 1px solid var(--brass-dim); border-radius: 20px; white-space: nowrap; flex-shrink: 0;
+  }
+  main { max-width: 900px; margin: 0 auto; padding: 1.5rem 1.25rem 0; }
+  .messaggio-stato { padding: 2rem 1rem; text-align: center; color: var(--ink-muted); font-size: 0.85rem; }
+
+  .pannello { background: var(--bg-panel); border: 1px solid var(--line); border-radius: 10px; padding: 1.1rem 1rem; margin-bottom: 1.5rem; }
+  .sezione-titolo { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); margin: 0 0 0.85rem; }
+
+  /* Webcam: video incorporati, 16:9 */
+  .griglia-webcam { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .scheda-webcam { background: var(--bg-panel); border: 1px solid var(--line); border-radius: 10px; padding: 0.9rem; }
+  .scheda-webcam h2 { margin: 0 0 0.15rem; font-size: 0.98rem; font-weight: 600; }
+  .scheda-webcam .dove { font-size: 0.78rem; color: var(--ink-muted); margin-bottom: 0.6rem; }
+  .video-webcam { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #06141A; border-radius: 8px; overflow: hidden; }
+  .video-webcam iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .nessuna-webcam { display: flex; align-items: center; justify-content: center; text-align: center; padding: 1rem; height: 100%; color: var(--ink-muted); font-size: 0.85rem; line-height: 1.45; }
+  .piede-webcam { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 0.5rem; font-size: 0.72rem; color: var(--ink-faint); }
+  .piede-webcam a { color: var(--ink-muted); }
+  .nota-webcam { font-size: 0.78rem; color: var(--ink-muted); line-height: 1.5; margin: 0 0 1rem; }
+  @media (max-width: 760px) { .griglia-webcam { grid-template-columns: minmax(0, 1fr); } }
+
+  .schermata-login { position: fixed; inset: 0; background: var(--bg-abyss); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 1.25rem; }
+  .scheda-login { background: var(--bg-panel); border: 1px solid var(--line); border-radius: 12px; padding: 2rem 1.5rem; width: 100%; max-width: 340px; text-align: center; }
+  .scheda-login h2 { font-size: 1.05rem; margin: 0 0 0.4rem; text-transform: uppercase; letter-spacing: 0.02em; color: var(--ink); }
+  .scheda-login p { color: var(--ink-muted); font-size: 0.78rem; margin: 0 0 1.3rem; }
+  .scheda-login input {
+    width: 100%; background: var(--bg-panel-raised); border: 1px solid var(--line); color: var(--ink);
+    font-family: 'Space Grotesk', sans-serif; font-size: 0.9rem; padding: 0.7rem 0.9rem; border-radius: 8px; margin-bottom: 0.7rem;
+  }
+  .scheda-login input:focus { outline: none; border-color: var(--brass); }
+  .scheda-login button:disabled { opacity: 0.6; cursor: default; }
+  .scheda-login button {
+    width: 100%; background: var(--brass); color: #1A1206; border: none; font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600; font-size: 0.9rem; padding: 0.75rem; border-radius: 8px; cursor: pointer; margin-top: 0.4rem;
+  }
+  .login-errore { color: var(--flag-rosso) !important; font-size: 0.75rem !important; margin: 0.8rem 0 0 !important; min-height: 1em; }
+  .barra-link .link-esci {
+    background: transparent; color: var(--ink-muted); font-family: inherit; font-size: 0.75rem; padding: 0.32rem 0.65rem;
+    border: 1px solid var(--line); border-radius: 20px; white-space: nowrap; flex-shrink: 0; cursor: pointer; margin-left: auto;
+  }
+  /* Contorno visibile quando si naviga da tastiera (Tab). */
+  a:focus-visible, button:focus-visible, [tabindex]:focus-visible, select:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+
+  /* --- Impaginazione comune a tutte le pagine ------------------------------
+     Stessa larghezza massima ovunque, e intestazione allineata al contenuto
+     (prima ogni pagina aveva una larghezza diversa, da 800 a 1000 px, e
+     l'intestazione andava da bordo a bordo dello schermo). */
+  :root { --larghezza-pagina: 1120px; }
+  header {
+    padding-top: 0.85rem; padding-bottom: 0.65rem;
+    padding-left: max(1rem, calc((100% - var(--larghezza-pagina)) / 2 + 1.25rem));
+    padding-right: max(1rem, calc((100% - var(--larghezza-pagina)) / 2 + 1.25rem));
+  }
+  main { max-width: var(--larghezza-pagina); }
+  footer { max-width: var(--larghezza-pagina); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Webcam <span>costa</span></h1>
+  <p class="sottotitolo">Da San Benedetto del Tronto a Giulianova</p>
+  <div class="barra-link-contenitore" id="barra-link-contenitore">
+    <div class="barra-link" id="barra-link">
+      <a href="plancia-meteo.html">← plancia</a>
+      <a href="vista-adriatico.html">🌊 adriatico</a>
+      <a href="previsione-72h.html">📈 72h</a>
+      <a href="storico-meteo.html">📅 storico</a>
+      <a href="calibrazione-meteo.html">📊 calibrazione</a>
+      <a href="osservazione-manuale.html">+ osservazione</a>
+      <a href="gestione-lidi.html">🏖️ lidi</a>
+      <a href="croazia.html">🇭🇷 croazia</a>
+      <button type="button" class="link-esci" id="btn-esci">esci</button>
+    </div>
+  </div>
+</header>
+
+<main id="contenuto-principale" style="display:none;">
+  <p class="nota-webcam">Webcam di siti esterni, non gestite da noi: a volte possono essere spente o in manutenzione. Se un video non parte, usate "apri sul sito".</p>
+  <div class="griglia-webcam" id="griglia-webcam"></div>
+</main>
+
+<div id="schermata-login" class="schermata-login">
+  <div class="scheda-login">
+    <h2>Accesso riservato</h2>
+    <p>Webcam — solo staff autorizzato</p>
+    <input type="email" id="login-email" placeholder="Email" autocomplete="username">
+    <input type="password" id="login-password" placeholder="Password" autocomplete="current-password">
+    <button id="login-bottone">Accedi</button>
+    <p id="login-errore" class="login-errore"></p>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDcLeex_9o0BqgAs2lEEXTiVYG_zRSiXQA",
+  authDomain: "app-segnalazioni-omnia-roseto.firebaseapp.com",
+  databaseURL: "https://app-segnalazioni-omnia-roseto-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "app-segnalazioni-omnia-roseto",
+  storageBucket: "app-segnalazioni-omnia-roseto.firebasestorage.app",
+  messagingSenderId: "699028105579",
+  appId: "1:699028105579:web:cdc0a432083b7fe18d442e",
+  measurementId: "G-M3PSWKEYCJ",
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+// --- WEBCAM ------------------------------------------------------------------
+// Elenco delle webcam, da nord a sud. "video" è l'indirizzo da incorporare
+// nella pagina; "sito" la pagina originale (link "apri sul sito").
+// Per aggiungere o cambiare una webcam basta modificare questo elenco.
+const WEBCAM = [
+  {
+    zona: "San Benedetto del Tronto",
+    dove: "Circolo Nautico Ragn'A Vela, verso il mare",
+    video: "https://webcams.windy.com/webcams/public/embed/player/1563081590/day",
+    sito: "https://www.windy.com/webcams/1563081590",
+    fonte: "Windy",
+  },
+  {
+    zona: "Martinsicuro · Villa Rosa",
+    dove: "",
+    video: null, // nessuna webcam sul mare trovata da incorporare
+    sito: null,
+    fonte: "",
+  },
+  {
+    zona: "Alba Adriatica",
+    dove: "Spiaggia",
+    video: "https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/spiaggia-alba-adriatica.html",
+    sito: "https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/spiaggia-alba-adriatica.html",
+    fonte: "SkylineWebcams",
+  },
+  {
+    zona: "Alba Adriatica",
+    dove: "Lungomare Marconi",
+    video: "https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/lungomare-marconi-alba-adriatica.html",
+    sito: "https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/lungomare-marconi-alba-adriatica.html",
+    fonte: "SkylineWebcams",
+  },
+  {
+    zona: "Giulianova",
+    dove: "Spiaggia di Giulianova Lido",
+    video: "https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/spiaggia-giulianova-lido.html",
+    sito: "https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/spiaggia-giulianova-lido.html",
+    fonte: "SkylineWebcams",
+  },
+];
+
+function mostraWebcam() {
+  const griglia = document.getElementById("griglia-webcam");
+  if (griglia.childElementCount) return; // già caricate
+  for (const w of WEBCAM) {
+    const scheda = document.createElement("section");
+    scheda.className = "scheda-webcam";
+    const titolo = document.createElement("h2");
+    titolo.textContent = w.zona;
+    const dove = document.createElement("div");
+    dove.className = "dove";
+    dove.textContent = w.dove || "\u00a0";
+    const video = document.createElement("div");
+    video.className = "video-webcam";
+    if (w.video) {
+      const frame = document.createElement("iframe");
+      frame.src = w.video;
+      frame.title = `Webcam ${w.zona}${w.dove ? " — " + w.dove : ""}`;
+      frame.loading = "lazy";
+      frame.allow = "autoplay; fullscreen; picture-in-picture";
+      frame.allowFullscreen = true;
+      frame.referrerPolicy = "no-referrer-when-downgrade";
+      video.appendChild(frame);
+    } else {
+      video.innerHTML = `<div class="nessuna-webcam">Per ora non c'è una webcam sul mare di questa zona da mostrare qui.</div>`;
+    }
+    scheda.append(titolo, dove, video);
+    if (w.sito) {
+      const piede = document.createElement("div");
+      piede.className = "piede-webcam";
+      const fonte = document.createElement("span");
+      fonte.textContent = "Fonte: " + w.fonte;
+      const link = document.createElement("a");
+      link.href = w.sito; link.target = "_blank"; link.rel = "noopener noreferrer";
+      link.textContent = "apri sul sito ↗";
+      piede.append(fonte, link);
+      scheda.appendChild(piede);
+    }
+    griglia.appendChild(scheda);
+  }
+}
+
+setPersistence(auth, browserLocalPersistence).catch(() => {});
+
+onAuthStateChanged(auth, (utente) => {
+  document.getElementById("schermata-login").style.display = utente ? "none" : "flex";
+  document.getElementById("contenuto-principale").style.display = utente ? "block" : "none";
+  if (utente) mostraWebcam();
+});
+
+// Messaggio di errore del login in base al codice Firebase: prima ogni
+// problema (rete assente, troppi tentativi) veniva mostrato come
+// "password errata", mandando fuori strada chi prova ad accedere.
+function messaggioErroreLogin(errore) {
+  const codice = errore && errore.code;
+  if (codice === "auth/network-request-failed") return "Nessuna connessione: controlla la rete e riprova.";
+  if (codice === "auth/too-many-requests") return "Troppi tentativi: attendi qualche minuto e riprova.";
+  if (codice === "auth/user-disabled") return "Questo account è stato disattivato.";
+  if (codice === "auth/invalid-email") return "Indirizzo email non valido.";
+  return "Email o password non corretti.";
+}
+
+document.getElementById("login-bottone").addEventListener("click", async () => {
+  const bottone = document.getElementById("login-bottone");
+  const email = document.getElementById("login-email").value.trim();
+  const password = document.getElementById("login-password").value;
+  const erroreEl = document.getElementById("login-errore");
+  erroreEl.textContent = "";
+  if (!email || !password) { erroreEl.textContent = "Inserisci email e password."; return; }
+  bottone.disabled = true;
+  try {
+    await signInWithEmailAndPassword(auth, email, password);
+  } catch (errore) {
+    erroreEl.textContent = messaggioErroreLogin(errore);
+  } finally {
+    bottone.disabled = false;
+  }
+});
+
+document.getElementById("login-password").addEventListener("keydown", (evento) => {
+  if (evento.key === "Enter") document.getElementById("login-bottone").click();
+});
+
+document.getElementById("btn-esci")?.addEventListener("click", () => signOut(auth));
+
+// --- NAV SCORREVOLE: nasconde la sfumatura a destra a fine scroll ---------
+(() => {
+  const contenitore = document.getElementById("barra-link-contenitore");
+  const barra = document.getElementById("barra-link");
+  if (!contenitore || !barra) return;
+  const aggiornaFade = () => {
+    const fineRaggiunta = barra.scrollLeft + barra.clientWidth >= barra.scrollWidth - 2;
+    contenitore.classList.toggle("fine-scroll", fineRaggiunta);
+  };
+  barra.addEventListener("scroll", aggiornaFade);
+  window.addEventListener("resize", aggiornaFade);
+  aggiornaFade();
+})();
+</script>
+
+<script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("service-worker.js").catch(() => {});
+  }
+</script>
+
+</body>
+</html>
