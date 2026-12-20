@@ -418,6 +418,18 @@
     margin-bottom: 2rem;
   }
 
+  /* Webcam della costa nord: pulsanti che aprono la webcam live del sito
+     che la pubblica (questi siti non si possono incorporare nella pagina). */
+  .pannello-webcam { background: var(--bg-panel); border: 1px solid var(--line); border-radius: 10px; padding: 1.1rem 1rem; margin-bottom: 2rem; }
+  .griglia-webcam { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
+  .scheda-webcam { background: var(--bg-panel-raised); border-radius: 10px; padding: 0.8rem 0.9rem; display: flex; flex-direction: column; gap: 0.45rem; }
+  .scheda-webcam h3 { margin: 0 0 0.15rem; font-size: 0.95rem; font-weight: 600; }
+  .link-webcam { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 40px; padding: 0.45rem 0.7rem; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); text-decoration: none; font-size: 0.85rem; }
+  .link-webcam:hover { border-color: var(--brass-dim); color: var(--brass); }
+  .link-webcam small { color: var(--ink-muted); font-size: 0.72rem; white-space: nowrap; }
+  @media (max-width: 900px) { .griglia-webcam { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 480px) { .griglia-webcam { grid-template-columns: minmax(0, 1fr); } }
+
   .pannello-uv {
     background: var(--bg-panel);
     border: 1px solid var(--line);
@@ -1019,6 +1031,33 @@
       loading="lazy"
     ></iframe>
     <details class="info-nota"><summary>ℹ️ Come usarla</summary><p>Usa il menu in alto a sinistra dentro la mappa per passare da "vento" a "onde"/"mare"/altri livelli — servizio esterno (Windy.com), non elaborato da noi. Centrato su Roseto Nord.</p></details>
+  </div>
+
+  <!-- Webcam della costa a nord, da San Benedetto a Giulianova. I link
+       aprono la pagina live del sito che pubblica la webcam (nuova scheda). -->
+  <div class="pannello-webcam" id="webcam">
+    <div class="sezione-titolo"><span>📹 Webcam · da San Benedetto a Giulianova</span></div>
+    <div class="griglia-webcam">
+      <div class="scheda-webcam">
+        <h3>San Benedetto del Tronto</h3>
+        <a class="link-webcam" href="https://www.surf-forecast.com/breaks/San-Benedetto-del-Tronto/webcams/latest" target="_blank" rel="noopener noreferrer">Spiaggia <small>surf-forecast ↗</small></a>
+        <a class="link-webcam" href="https://www.skylinewebcams.com/webcam/italia/marche/ascoli-piceno/grottammare.html" target="_blank" rel="noopener noreferrer">Grottammare, lungomare <small>Skyline ↗</small></a>
+      </div>
+      <div class="scheda-webcam">
+        <h3>Martinsicuro · Villa Rosa</h3>
+        <a class="link-webcam" href="https://www.windy.com/-Webcams/webcams?42.885,13.917,12" target="_blank" rel="noopener noreferrer">Webcam in zona (mappa) <small>Windy ↗</small></a>
+      </div>
+      <div class="scheda-webcam">
+        <h3>Alba Adriatica</h3>
+        <a class="link-webcam" href="https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/spiaggia-alba-adriatica.html" target="_blank" rel="noopener noreferrer">Spiaggia <small>Skyline ↗</small></a>
+        <a class="link-webcam" href="https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/lungomare-marconi-alba-adriatica.html" target="_blank" rel="noopener noreferrer">Lungomare Marconi <small>Skyline ↗</small></a>
+      </div>
+      <div class="scheda-webcam">
+        <h3>Giulianova</h3>
+        <a class="link-webcam" href="https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/spiaggia-giulianova-lido.html" target="_blank" rel="noopener noreferrer">Spiaggia di Giulianova Lido <small>Skyline ↗</small></a>
+      </div>
+    </div>
+    <details class="info-nota"><summary>ℹ️ Da sapere</summary><p>Webcam di siti esterni (SkylineWebcams, surf-forecast, Windy), non gestite da noi: si aprono in una nuova scheda e a volte possono essere spente. Per Martinsicuro non c'è una webcam dedicata: il link apre la mappa delle webcam di Windy centrata sulla zona.</p></details>
   </div>
 </main>
 
