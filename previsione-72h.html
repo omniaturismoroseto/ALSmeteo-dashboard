@@ -1054,11 +1054,16 @@ function formattaEtichettaRigaOraria(iso) {
 let indiceInizioTabella = 0; // fissato all'avvio: la tabella oraria parte da qui, non mostra ore già passate
 
 const PUNTI_BUSSOLA_16 = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO"];
-// Sigla della direzione del vento (da dove soffia), rosa a 16 settori:
-// le stesse sigle della plancia e dell'area lidi.
+// Direzione del vento (da dove soffia): sigla a 16 settori, come nella plancia
+// e nell'area lidi, seguita dal nome tradizionale, es. "ONO (Maestrale)".
+// Nome tradizionale per ciascuna delle 16 sigle (NNE = Tramontana, OSO = Ponente...):
+// così sigla e nome coincidono sempre.
+const NOMI_VENTO_16 = ["Tramontana", "Tramontana", "Grecale", "Levante", "Levante", "Levante", "Scirocco", "Ostro", "Ostro", "Ostro", "Libeccio", "Ponente", "Ponente", "Ponente", "Maestrale", "Tramontana"];
 function nomeVento(direzioneGradi) {
   if (typeof direzioneGradi !== "number" || !Number.isFinite(direzioneGradi)) return "";
-  return PUNTI_BUSSOLA_16[Math.round((((direzioneGradi % 360) + 360) % 360) / 22.5) % 16];
+  const g = ((direzioneGradi % 360) + 360) % 360;
+  const i = Math.round(g / 22.5) % 16;
+  return `${PUNTI_BUSSOLA_16[i]} (${NOMI_VENTO_16[i]})`;
 }
 
 function popolaTabellaOraria() {

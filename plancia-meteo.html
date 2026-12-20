@@ -717,6 +717,13 @@
   /* --- Schede: etichette dei valori ------------------------------------- */
   .carta-direzione { font-size: 0.75rem; color: var(--ink-muted); font-weight: 600; white-space: nowrap; }
   .carta-direzione.garbino { color: var(--flag-rosso); }
+  /* Sigla e gradi sulla prima riga, nome del vento (es. "Ostro") sotto:
+     così ci stanno anche sulle schede strette. Sparisce solo se la scheda
+     è davvero minuscola. */
+  .carta-direzione { display: inline-flex; flex-direction: column; align-items: flex-end; text-align: right; line-height: 1.25; }
+  .nome-vento-esteso { font-weight: 400; font-size: 0.72rem; }
+  .carta-punto { container-type: inline-size; }
+  @container (max-width: 150px) { .nome-vento-esteso { display: none; } }
   .lettura-dettagli { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; font-size: 0.8rem; color: var(--ink-muted); }
   .lettura-dettagli > span { white-space: nowrap; }
   .lettura-dettagli b { color: var(--ink); font-weight: 600; }
@@ -1179,6 +1186,12 @@ function nomeDirezioneVento(gradi) {
   if (!eNumero(gradi)) return "n/d";
   return SIGLE_VENTO_16[Math.round((((gradi % 360) + 360) % 360) / 22.5) % 16];
 }
+// Nome tradizionale per ciascuna delle 16 sigle (NNE = Tramontana, OSO = Ponente...):
+// così sigla e nome coincidono sempre.
+const NOMI_VENTO_16 = ["Tramontana", "Tramontana", "Grecale", "Levante", "Levante", "Levante", "Scirocco", "Ostro", "Ostro", "Ostro", "Libeccio", "Ponente", "Ponente", "Ponente", "Maestrale", "Tramontana"];
+function nomeVentoClassico(gradi) {
+  return eNumero(gradi) ? NOMI_VENTO_16[Math.round((((gradi % 360) + 360) % 360) / 22.5) % 16] : "";
+}
 
 // Freccia + etichetta vento sulla mappa radar, dalla STESSA fonte usata
 // dalla pagina "adriatico" (griglia di 20 punti, grigliaAdriatico/ultima)
@@ -1316,7 +1329,7 @@ function renderPunti(ultimaRilevazione) {
 
     const valore = (v, decimali, unita) => (eNumero(v) ? v.toFixed(decimali) + unita : "—");
     const direzione = oraAttuale && eNumero(oraAttuale.direzione_consenso_gradi)
-      ? `${nomeDirezioneVento(oraAttuale.direzione_consenso_gradi)} · ${oraAttuale.direzione_consenso_gradi.toFixed(0)}°`
+      ? `<span>${nomeDirezioneVento(oraAttuale.direzione_consenso_gradi)} · ${oraAttuale.direzione_consenso_gradi.toFixed(0)}°</span><span class="nome-vento-esteso">${nomeVentoClassico(oraAttuale.direzione_consenso_gradi)}</span>`
       : "direzione n/d";
     const marea = oraMareAttuale && eNumero(oraMareAttuale.marea_m) ? oraMareAttuale.marea_m * 100 : null;
 
@@ -1348,7 +1361,7 @@ function renderPunti(ultimaRilevazione) {
         <div class="lettura-etichetta" style="color:${accordo.colore}">accordo tra i modelli: ${accordo.etichetta}</div>
         ${p.punto === "roseto_nord" && letturaStazione ? `
         <div class="riga-mare riga-stazione" style="color:var(--brass); border-top-color:var(--brass-dim)">
-          <span>📍 stazione: ${eNumero(letturaStazione.ventoNodi) ? letturaStazione.ventoNodi.toFixed(1) + " kn" : "n/d"}${eNumero(letturaStazione.direzioneGradi) ? " · da " + nomeDirezioneVento(letturaStazione.direzioneGradi) + " " + letturaStazione.direzioneGradi.toFixed(0) + "°" : ""} (dato reale)</span>
+          <span>📍 stazione: ${eNumero(letturaStazione.ventoNodi) ? letturaStazione.ventoNodi.toFixed(1) + " kn" : "n/d"}${eNumero(letturaStazione.direzioneGradi) ? " · da " + nomeDirezioneVento(letturaStazione.direzioneGradi) + " (" + nomeVentoClassico(letturaStazione.direzioneGradi) + ") " + letturaStazione.direzioneGradi.toFixed(0) + "°" : ""} (dato reale)</span>
         </div>` : ""}
         ${rischioGarbino ? `<div class="avviso-garbino">⚠ garbino — niente gonfiabili in acqua</div>` : ""}
       </div>`;
