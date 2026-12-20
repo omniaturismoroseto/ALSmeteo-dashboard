@@ -68,6 +68,12 @@
   .nessuna-webcam { display: flex; align-items: center; justify-content: center; text-align: center; padding: 1rem; height: 100%; color: var(--ink-muted); font-size: 0.85rem; line-height: 1.45; }
   .piede-webcam { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 0.5rem; font-size: 0.72rem; color: var(--ink-faint); }
   .piede-webcam a { color: var(--ink-muted); }
+  .piede-webcam > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .piede-webcam a { white-space: nowrap; }
+  .azioni-webcam { flex-shrink: 0; display: flex; gap: 0.8rem; align-items: center; }
+  .piede-webcam { align-items: center; }
+  .btn-modo-webcam { background: transparent; border: 1px solid var(--line); color: var(--ink-muted); font: inherit; font-size: 0.72rem; padding: 0.15rem 0.55rem; border-radius: 20px; cursor: pointer; white-space: nowrap; }
+  .btn-modo-webcam:hover { border-color: var(--brass); color: var(--ink); }
   .nota-webcam { font-size: 0.78rem; color: var(--ink-muted); line-height: 1.5; margin: 0 0 1rem; }
   .solo-sito { margin-top: 1.5rem; }
   .elenco-solo-sito { display: flex; flex-wrap: wrap; gap: 0.6rem; }
@@ -133,11 +139,11 @@
 </header>
 
 <main id="contenuto-principale" style="display:none;">
-  <p class="nota-webcam">Webcam di siti esterni, non gestite da noi: a volte possono essere spente o in manutenzione. Mostrano le immagini delle ultime 24 ore: premete ▶ per scorrerle. Se un video non parte, usate "apri sul sito".</p>
+  <p class="nota-webcam">Webcam di siti esterni, non gestite da noi: a volte possono essere spente o in manutenzione. Le webcam qui sotto mostrano l'ultima foto scattata (con l'orario) e si aggiornano da sole ogni 5 minuti; con "ultime 24 ore" si rivede la giornata.</p>
   <div class="griglia-webcam" id="griglia-webcam"></div>
   <section class="pannello solo-sito">
     <h2 class="sezione-titolo">Si vedono solo sul loro sito</h2>
-    <p class="nota-webcam">Queste webcam non permettono di essere mostrate dentro altre app: si aprono in una nuova scheda.</p>
+    <p class="nota-webcam">Sono in diretta, ma non permettono di essere mostrate dentro altre app: si aprono in una finestra a parte.</p>
     <div class="elenco-solo-sito" id="elenco-solo-sito"></div>
   </section>
 </main>
@@ -179,21 +185,21 @@ const WEBCAM = [
   {
     zona: "San Benedetto del Tronto",
     dove: "Circolo Nautico Ragn'A Vela, verso il mare",
-    video: "https://webcams.windy.com/webcams/public/embed/player/1563081590/day",
+    windy: "1563081590",
     sito: "https://www.windy.com/webcams/1563081590",
     fonte: "Windy",
   },
   {
     zona: "San Benedetto del Tronto",
     dove: "Porto",
-    video: "https://webcams.windy.com/webcams/public/embed/player/1619853203/day",
+    windy: "1619853203",
     sito: "https://www.windy.com/webcams/1619853203",
     fonte: "Windy · vedetta.org",
   },
   {
     zona: "Tortoreto Lido",
     dove: "Spiaggia, Bagni Odeon",
-    video: "https://webcams.windy.com/webcams/public/embed/player/1199888126/day",
+    windy: "1199888126",
     sito: "https://www.windy.com/webcams/1199888126",
     fonte: "Windy · Bagni Odeon",
   },
@@ -206,6 +212,35 @@ const WEBCAM_SOLO_SITO = [
   { zona: "Alba Adriatica", dove: "Lungomare Marconi", sito: "https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/lungomare-marconi-alba-adriatica.html" },
   { zona: "Giulianova", dove: "Spiaggia del Lido", sito: "https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/spiaggia-giulianova-lido.html" },
 ];
+
+const PLAYER_WINDY = "https://webcams.windy.com/webcams/public/embed/player/";
+const OGNI_QUANTO_AGGIORNARE = 5 * 60 * 1000; // ultima foto: ricarica ogni 5 minuti
+const riquadriWindy = []; // { frame, id, modo }
+
+function impostaModo(r, modo) {
+  r.modo = modo;
+  r.frame.src = PLAYER_WINDY + r.id + "/" + modo;
+  r.pulsante.textContent = modo === "live" ? "▶ ultime 24 ore" : "↺ ultima foto";
+}
+
+function aggiornaFotoWindy() {
+  if (document.hidden) return;
+  for (const r of riquadriWindy) if (r.modo === "live") impostaModo(r, "live");
+}
+
+// Le webcam SkylineWebcams sono in diretta ma non si lasciano incorporare:
+// su PC si aprono in una finestrella accanto alla plancia, su telefono nel
+// browser (con l'app installata compare sopra l'app, con la ✕ per tornare).
+function apriFinestraWebcam(evento, url) {
+  const schermoGrande = window.matchMedia("(min-width: 900px) and (pointer: fine)").matches;
+  if (!schermoGrande) return; // lascia fare al link normale
+  const larghezza = Math.min(1000, Math.round(screen.availWidth * 0.6));
+  const altezza = Math.round(larghezza * 0.68);
+  const sinistra = Math.max(0, screen.availWidth - larghezza - 40);
+  const finestra = window.open(url, "webcam-skyline",
+    `popup,width=${larghezza},height=${altezza},left=${sinistra},top=80`);
+  if (finestra) { evento.preventDefault(); finestra.focus(); }
+}
 
 function mostraWebcam() {
   const griglia = document.getElementById("griglia-webcam");
@@ -220,30 +255,36 @@ function mostraWebcam() {
     dove.textContent = w.dove || "\u00a0";
     const video = document.createElement("div");
     video.className = "video-webcam";
-    if (w.video) {
-      const frame = document.createElement("iframe");
-      frame.src = w.video;
-      frame.title = `Webcam ${w.zona}${w.dove ? " — " + w.dove : ""}`;
-      frame.loading = "lazy";
-      frame.allow = "autoplay; fullscreen; picture-in-picture";
-      frame.allowFullscreen = true;
-      frame.referrerPolicy = "no-referrer-when-downgrade";
-      video.appendChild(frame);
-    } else {
-      video.innerHTML = `<div class="nessuna-webcam">Per ora non c'è una webcam sul mare di questa zona da mostrare qui.</div>`;
-    }
-    scheda.append(titolo, dove, video);
-    if (w.sito) {
-      const piede = document.createElement("div");
-      piede.className = "piede-webcam";
-      const fonte = document.createElement("span");
-      fonte.textContent = "Fonte: " + w.fonte;
-      const link = document.createElement("a");
-      link.href = w.sito; link.target = "_blank"; link.rel = "noopener noreferrer";
-      link.textContent = "apri sul sito ↗";
-      piede.append(fonte, link);
-      scheda.appendChild(piede);
-    }
+    const frame = document.createElement("iframe");
+    frame.title = `Webcam ${w.zona}${w.dove ? " — " + w.dove : ""}`;
+    frame.loading = "lazy";
+    frame.allow = "fullscreen";
+    frame.allowFullscreen = true;
+    video.appendChild(frame);
+
+    const piede = document.createElement("div");
+    piede.className = "piede-webcam";
+    const fonte = document.createElement("span");
+    fonte.textContent = "Fonte: " + w.fonte;
+    fonte.title = fonte.textContent;
+    const azioni = document.createElement("span");
+    azioni.className = "azioni-webcam";
+    const pulsante = document.createElement("button");
+    pulsante.type = "button";
+    pulsante.className = "btn-modo-webcam";
+    const link = document.createElement("a");
+    link.href = w.sito; link.target = "_blank"; link.rel = "noopener noreferrer";
+    link.textContent = "sito ↗";
+    link.title = "Apri sul sito originale";
+    azioni.append(pulsante, link);
+    piede.append(fonte, azioni);
+
+    const r = { frame, pulsante, id: w.windy, modo: "live" };
+    pulsante.addEventListener("click", () => impostaModo(r, r.modo === "live" ? "day" : "live"));
+    impostaModo(r, "live");
+    riquadriWindy.push(r);
+
+    scheda.append(titolo, dove, video, piede);
     griglia.appendChild(scheda);
   }
   const elenco = document.getElementById("elenco-solo-sito");
@@ -252,10 +293,13 @@ function mostraWebcam() {
     link.className = "btn-solo-sito";
     link.href = w.sito; link.target = "_blank"; link.rel = "noopener noreferrer";
     link.innerHTML = `<strong></strong><span></span>`;
-    link.querySelector("strong").textContent = w.zona;
-    link.querySelector("span").textContent = w.dove + " ↗";
+    link.querySelector("strong").textContent = "🔴 " + w.zona;
+    link.querySelector("span").textContent = w.dove + " · diretta ↗";
+    link.addEventListener("click", (e) => apriFinestraWebcam(e, w.sito));
     elenco.appendChild(link);
   }
+  setInterval(aggiornaFotoWindy, OGNI_QUANTO_AGGIORNARE);
+  document.addEventListener("visibilitychange", aggiornaFotoWindy);
 }
 
 setPersistence(auth, browserLocalPersistence).catch(() => {});
