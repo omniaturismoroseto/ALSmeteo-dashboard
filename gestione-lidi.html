@@ -81,7 +81,10 @@
   /* Area lidi: bacheca e segnalazioni */
   .nota-area { font-size: 0.8rem; color: var(--ink-muted); line-height: 1.45; margin: 0 0 0.7rem; }
   .nota-area a { color: var(--brass); }
-  #bacheca-testo { width: 100%; background: var(--bg-panel-raised); border: 1px solid var(--line); color: var(--ink); font-family: inherit; font-size: 0.9rem; padding: 0.6rem 0.7rem; border-radius: 8px; resize: vertical; }
+  #info-titolo { width: 100%; background: var(--bg-panel-raised); border: 1px solid var(--line); color: var(--ink); font-family: inherit; font-size: 0.9rem; padding: 0.6rem 0.7rem; border-radius: 8px; margin-bottom: 0.5rem; }
+  #info-testo { min-height: 7rem; }
+  .riga-pulsanti { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.6rem; }
+  #bacheca-testo, #info-testo { width: 100%; background: var(--bg-panel-raised); border: 1px solid var(--line); color: var(--ink); font-family: inherit; font-size: 0.9rem; padding: 0.6rem 0.7rem; border-radius: 8px; resize: vertical; }
   .opzioni-bacheca { display: flex; flex-direction: column; gap: 0.35rem; margin: 0.6rem 0; font-size: 0.85rem; color: var(--ink-muted); }
   .opzioni-bacheca label { display: flex; gap: 0.45rem; align-items: center; cursor: pointer; }
   .testo-voce { font-size: 0.88rem; line-height: 1.45; margin-top: 0.3rem; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -206,6 +209,18 @@
     </div>
     <button type="button" class="btn-azione btn-messaggio" id="bacheca-pubblica">Pubblica</button>
     <div id="lista-bacheca" style="margin-top:1rem;"><div class="messaggio-stato">Caricamento…</div></div>
+  </div>
+
+  <div class="pannello" id="informazioni">
+    <div class="sezione-titolo">Informazioni utili dell'area lidi</div>
+    <p class="nota-area">Schede fisse che i lidi trovano nella loro area (numeri utili, procedure, regolamenti…). Non scadono come la bacheca e restano nell'ordine che scegliete. Scrivete testo semplice: i link <b>https://</b> e i numeri di telefono diventano cliccabili da soli.</p>
+    <input type="text" id="info-titolo" maxlength="120" placeholder="Titolo, es. Numeri utili">
+    <textarea id="info-testo" rows="5" maxlength="4000" placeholder="Testo della scheda…"></textarea>
+    <div class="riga-pulsanti">
+      <button type="button" class="btn-azione btn-messaggio" id="info-salva">Aggiungi scheda</button>
+      <button type="button" class="btn-azione btn-modifica" id="info-annulla" hidden>Annulla modifica</button>
+    </div>
+    <div id="lista-informazioni" style="margin-top:1rem;"><div class="messaggio-stato">Caricamento…</div></div>
   </div>
 </main>
 
@@ -541,7 +556,8 @@ const testoSemplice = (html) => escapeHtml(String(html || "").replace(/<[^>]*>/g
 const dataOra = (iso) => (iso ? new Date(iso).toLocaleString("it-IT", { timeZone: "Europe/Rome", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
 
 async function caricaAreaLidi() {
-  const { bacheca, segnalazioni } = await chiamaAreaLidi({ azione: "elenco" });
+  const { bacheca, segnalazioni, informazioni = [] } = await chiamaAreaLidi({ azione: "elenco" });
+  renderInformazioniStaff(informazioni);
   const nomiLidi = Object.fromEntries([...document.querySelectorAll("#lista-attivi .voce-lido")].map((v) => [v.getAttribute("data-chat-id"), v.querySelector(".nome-lido").textContent]));
   const TIPI = { mare: "🌊 Mare", corrente: "🌀 Corrente", meteo: "⛅ Meteo", altro: "📝 Altro" };
 
@@ -585,6 +601,68 @@ async function caricaAreaLidi() {
   }));
 }
 
+// --- Informazioni utili -----------------------------------------------------
+let infoInModifica = null; // id della scheda che si sta modificando
+let schedeInfo = [];
+
+function moduloInfo(scheda = null) {
+  infoInModifica = scheda ? scheda.id : null;
+  document.getElementById("info-titolo").value = scheda ? scheda.titolo : "";
+  document.getElementById("info-testo").value = scheda ? scheda.testo : "";
+  document.getElementById("info-salva").textContent = scheda ? "Salva modifiche" : "Aggiungi scheda";
+  document.getElementById("info-annulla").hidden = !scheda;
+  if (scheda) document.getElementById("info-titolo").focus();
+}
+
+function renderInformazioniStaff(voci) {
+  schedeInfo = voci;
+  const cont = document.getElementById("lista-informazioni");
+  cont.innerHTML = voci.length ? voci.map((v, i) => `
+    <div class="voce-lido" data-id="${escapeHtml(v.id)}">
+      <div class="info-lido">
+        <div class="nome-lido">${escapeHtml(v.titolo)}</div>
+        <div class="dettaglio-lido mono">${v.aggiornatoIl ? "aggiornata " + escapeHtml(dataOra(v.aggiornatoIl)) : ""}</div>
+        <div class="testo-voce">${escapeHtml(v.testo)}</div>
+      </div>
+      <div class="azioni-lido">
+        <button class="btn-azione btn-modifica" data-azione-info="su" aria-label="Sposta su" ${i === 0 ? "disabled" : ""}>↑</button>
+        <button class="btn-azione btn-modifica" data-azione-info="giu" aria-label="Sposta giù" ${i === voci.length - 1 ? "disabled" : ""}>↓</button>
+        <button class="btn-azione btn-modifica" data-azione-info="modifica">Modifica</button>
+        <button class="btn-azione btn-revoca" data-azione-info="elimina">Elimina</button>
+      </div>
+    </div>`).join("") : `<div class="messaggio-stato">Nessuna scheda: aggiungete la prima qui sopra.</div>`;
+  cont.querySelectorAll("[data-azione-info]").forEach((b) => b.addEventListener("click", async () => {
+    const id = b.closest(".voce-lido").getAttribute("data-id");
+    const azione = b.getAttribute("data-azione-info");
+    if (azione === "modifica") { moduloInfo(schedeInfo.find((v) => v.id === id)); document.getElementById("informazioni").scrollIntoView({ behavior: "smooth" }); return; }
+    if (azione === "elimina" && !confirm("Eliminare questa scheda dalle informazioni utili dei lidi?")) return;
+    b.disabled = true;
+    try {
+      await chiamaAreaLidi(azione === "elimina" ? { azione: "infoElimina", id } : { azione: "infoSposta", id, verso: azione });
+      if (azione === "elimina" && infoInModifica === id) moduloInfo();
+      await caricaAreaLidi();
+    } catch (errore) { alert(`Errore: ${errore.message}`); b.disabled = false; }
+  }));
+}
+
+document.getElementById("info-annulla").addEventListener("click", () => moduloInfo());
+document.getElementById("info-salva").addEventListener("click", async () => {
+  const bottone = document.getElementById("info-salva");
+  const titolo = document.getElementById("info-titolo").value.trim();
+  const testo = document.getElementById("info-testo").value.trim();
+  if (!titolo || !testo) { alert("Servono sia il titolo sia il testo."); return; }
+  bottone.disabled = true;
+  try {
+    await chiamaAreaLidi({ azione: "infoSalva", id: infoInModifica, titolo, testo });
+    moduloInfo();
+    await caricaAreaLidi();
+  } catch (errore) {
+    alert(`Errore: ${errore.message}`);
+  } finally {
+    bottone.disabled = false;
+  }
+});
+
 document.getElementById("bacheca-pubblica").addEventListener("click", async () => {
   const bottone = document.getElementById("bacheca-pubblica");
   const testo = document.getElementById("bacheca-testo").value.trim();
@@ -616,7 +694,10 @@ async function caricaTutto() {
     } catch (errore) {
       console.error(errore);
       document.getElementById(idContenitore).innerHTML = `<div class="messaggio-stato">Errore nel caricamento: ${escapeHtml(errore.message)}</div>`;
-      if (carica === caricaAreaLidi) document.getElementById("lista-bacheca").innerHTML = document.getElementById(idContenitore).innerHTML;
+      if (carica === caricaAreaLidi) {
+        document.getElementById("lista-bacheca").innerHTML = document.getElementById(idContenitore).innerHTML;
+        document.getElementById("lista-informazioni").innerHTML = document.getElementById(idContenitore).innerHTML;
+      }
     }
   }
 }

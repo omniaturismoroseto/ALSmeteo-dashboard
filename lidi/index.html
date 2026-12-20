@@ -104,6 +104,21 @@
   .comunicazione-testo a { color: var(--brass); }
   .comunicazione.fissata { background: var(--bg-panel-raised); border-radius: 10px; border-top: none; padding: 0.8rem 0.9rem; margin-bottom: 0.6rem; }
 
+  /* Avviso: sono previsioni */
+  .avviso-previsione { display: flex; gap: 0.6rem; align-items: flex-start; font-size: 0.88rem; line-height: 1.45; padding: 0.7rem 0.8rem; margin: 0 0 0.9rem; border-radius: 10px; background: var(--flag-giallo-bg); border: 1px solid var(--flag-giallo); }
+  .avviso-previsione b { color: var(--flag-giallo); }
+  .piede { max-width: var(--larghezza-pagina); margin: 0 auto; padding: 0.4rem 1.25rem 2rem; font-size: 0.78rem; color: var(--ink-muted); line-height: 1.5; text-align: center; }
+
+  /* Informazioni utili */
+  .scheda-info { border-top: 1px solid var(--line); }
+  .scheda-info:first-of-type { border-top: none; }
+  .scheda-info summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; padding: 0.8rem 0; font-weight: 600; font-size: 0.98rem; min-height: 44px; }
+  .scheda-info summary::-webkit-details-marker { display: none; }
+  .scheda-info summary::after { content: "+"; color: var(--brass); font-size: 1.2rem; font-weight: 400; }
+  .scheda-info[open] summary::after { content: "−"; }
+  .scheda-info .comunicazione-testo { padding: 0 0 0.9rem; }
+  .scheda-info .aggiornata { font-size: 0.75rem; color: var(--ink-muted); margin: -0.4rem 0 0.9rem; }
+
   /* Segnala */
   .tipi { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.7rem; border: none; padding: 0; }
   .tipi input { position: absolute; opacity: 0; pointer-events: none; }
@@ -138,6 +153,7 @@
     <a href="#situazione">Situazione</a>
     <a href="#previsione">Previsione</a>
     <a href="#bacheca">Bacheca</a>
+    <a href="#informazioni">Info utili</a>
     <a href="#segnala">Segnala</a>
   </nav>
 </header>
@@ -157,12 +173,18 @@
 
     <section id="previsione" class="pannello">
       <div class="sezione-titolo">Previsione</div>
+      <p class="avviso-previsione"><span aria-hidden="true">⚠️</span><span><b>Sono previsioni, e vanno sempre prese come tali.</b> Sono stime calcolate da modelli meteo: possono cambiare anche nel giro di poche ore e non sostituiscono quello che vedete in spiaggia. Contano sempre l'osservazione diretta del mare e le indicazioni dello staff.</span></p>
       <div id="previsione-corpo"><div class="messaggio-stato">Caricamento…</div></div>
     </section>
 
     <section id="bacheca" class="pannello">
       <div class="sezione-titolo">Comunicazioni dello staff</div>
       <div id="bacheca-corpo"><div class="messaggio-stato">Caricamento…</div></div>
+    </section>
+
+    <section id="informazioni" class="pannello">
+      <div class="sezione-titolo">Informazioni utili</div>
+      <div id="informazioni-corpo"><div class="messaggio-stato">Caricamento…</div></div>
     </section>
 
     <section id="segnala" class="pannello">
@@ -181,6 +203,11 @@
     </section>
   </div>
 </main>
+
+<footer class="piede">
+  Situazione e previsioni sono indicative e vanno sempre prese come tali: le decisioni in spiaggia restano a chi vede il mare.
+  Per le emergenze chiamate il 112 o la Guardia Costiera al 1530.
+</footer>
 
 <script type="module">
 // --- CONFIGURAZIONE ------------------------------------------------------------
@@ -374,6 +401,51 @@ function renderBacheca(voci) {
   }
 }
 
+// Informazioni utili: testo semplice scritto dallo staff. Gli indirizzi
+// https:// e i numeri di telefono diventano cliccabili; tutto il resto resta
+// testo (nessun HTML interpretato).
+const RE_CLICCABILI = /(https:\/\/[^\s<>"]+[^\s<>".,;:!?)])|((?:\+39[\s.]?)?(?:0\d{1,3}|3\d{2})[\s.]?\d{3,4}[\s.]?\d{3,4})|\b(112|113|115|118|1530)\b/g;
+function testoConLink(testo) {
+  const box = document.createElement("div");
+  box.className = "comunicazione-testo";
+  let ultimo = 0;
+  for (const m of String(testo || "").matchAll(RE_CLICCABILI)) {
+    box.appendChild(document.createTextNode(testo.slice(ultimo, m.index)));
+    const a = document.createElement("a");
+    a.textContent = m[0];
+    if (m[1]) { a.href = m[1]; a.target = "_blank"; a.rel = "noopener noreferrer"; }
+    else a.href = "tel:" + m[0].replace(/[\s.]/g, "");
+    box.appendChild(a);
+    ultimo = m.index + m[0].length;
+  }
+  box.appendChild(document.createTextNode(String(testo || "").slice(ultimo)));
+  return box;
+}
+
+function renderInformazioni(voci) {
+  const corpo = $("informazioni-corpo");
+  corpo.innerHTML = "";
+  if (!voci?.length) { corpo.innerHTML = `<div class="messaggio-stato">Nessuna informazione inserita per ora.</div>`; return; }
+  const aperte = new Set([...document.querySelectorAll(".scheda-info[open]")].map((d) => d.dataset.id));
+  for (const v of voci) {
+    const scheda = document.createElement("details");
+    scheda.className = "scheda-info";
+    scheda.dataset.id = v.id;
+    if (aperte.has(v.id)) scheda.open = true;
+    const titolo = document.createElement("summary");
+    titolo.textContent = v.titolo;
+    scheda.appendChild(titolo);
+    scheda.appendChild(testoConLink(v.testo));
+    if (v.aggiornatoIl) {
+      const quando = document.createElement("p");
+      quando.className = "aggiornata";
+      quando.textContent = "Aggiornata " + quandoIt(v.aggiornatoIl);
+      scheda.appendChild(quando);
+    }
+    corpo.appendChild(scheda);
+  }
+}
+
 // --- CARICAMENTO -------------------------------------------------------------------------
 let caricamentoInCorso = false;
 async function carica() {
@@ -386,6 +458,7 @@ async function carica() {
     $("situazione").innerHTML = renderSituazione(dati.situazione);
     $("previsione-corpo").innerHTML = renderPrevisione(dati.previsione);
     renderBacheca(dati.bacheca);
+    renderInformazioni(dati.informazioni);
   } catch (e) {
     if (!e.gestito) {
       const avviso = `<div class="pannello"><div class="messaggio-stato">${e.daServer ? escapeHtml(e.message) : "Connessione non riuscita. Riprova tra poco."}</div></div>`;
