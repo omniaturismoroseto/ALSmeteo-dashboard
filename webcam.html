@@ -76,8 +76,8 @@
   .btn-modo-webcam:hover { border-color: var(--brass); color: var(--ink); }
   .nota-webcam { font-size: 0.78rem; color: var(--ink-muted); line-height: 1.5; margin: 0 0 1rem; }
   .solo-sito { margin-top: 1.5rem; }
-  .elenco-solo-sito { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-  .btn-solo-sito { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.6rem 0.9rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-panel-raised); color: var(--ink); text-decoration: none; font-size: 0.85rem; min-width: 180px; flex: 1 1 180px; }
+  .elenco-solo-sito { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0.6rem; }
+  .btn-solo-sito { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.6rem 0.9rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-panel-raised); color: var(--ink); text-decoration: none; font-size: 0.85rem; }
   .btn-solo-sito span { color: var(--ink-muted); font-size: 0.75rem; }
   .btn-solo-sito:hover { border-color: var(--brass); }
   @media (max-width: 760px) { .griglia-webcam { grid-template-columns: minmax(0, 1fr); } }
@@ -122,7 +122,7 @@
 
 <header>
   <h1>Webcam <span>costa</span></h1>
-  <p class="sottotitolo">Da San Benedetto del Tronto a Giulianova</p>
+  <p class="sottotitolo">Da San Benedetto del Tronto a Roseto degli Abruzzi</p>
   <div class="barra-link-contenitore" id="barra-link-contenitore">
     <div class="barra-link" id="barra-link">
       <a href="plancia-meteo.html">← plancia</a>
@@ -191,7 +191,7 @@ const WEBCAM = [
   },
   {
     zona: "San Benedetto del Tronto",
-    dove: "Porto",
+    dove: "Spiaggia verso sud",
     windy: "1619853203",
     sito: "https://www.windy.com/webcams/1619853203",
     fonte: "Windy · vedetta.org",
@@ -203,6 +203,13 @@ const WEBCAM = [
     sito: "https://www.windy.com/webcams/1199888126",
     fonte: "Windy · Bagni Odeon",
   },
+  {
+    zona: "Roseto degli Abruzzi",
+    dove: "Panoramica sui tetti, mare sullo sfondo",
+    windy: "1676269033",
+    sito: "https://www.windy.com/webcams/1676269033",
+    fonte: "Windy",
+  },
 ];
 
 // Webcam che il loro sito non lascia mostrare dentro altre pagine
@@ -210,7 +217,11 @@ const WEBCAM = [
 const WEBCAM_SOLO_SITO = [
   { zona: "Alba Adriatica", dove: "Spiaggia", sito: "https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/spiaggia-alba-adriatica.html" },
   { zona: "Alba Adriatica", dove: "Lungomare Marconi", sito: "https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/lungomare-marconi-alba-adriatica.html" },
+  { zona: "Tortoreto Lido", dove: "Panoramica", sito: "https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/tortoreto-lido.html" },
+  { zona: "Tortoreto Lido", dove: "Lungomare", sito: "https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/tortoreto-lido-abruzzo.html" },
   { zona: "Giulianova", dove: "Spiaggia del Lido", sito: "https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/spiaggia-giulianova-lido.html" },
+  { zona: "Roseto degli Abruzzi", dove: "Spiaggia", sito: "https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/spiaggia-roseto-degli-abruzzi.html" },
+  { zona: "Roseto degli Abruzzi", dove: "Lungomare", sito: "https://www.skylinewebcams.com/webcam/italia/abruzzo/teramo/roseto-degli-abruzzi.html" },
 ];
 
 const PLAYER_WINDY = "https://webcams.windy.com/webcams/public/embed/player/";
