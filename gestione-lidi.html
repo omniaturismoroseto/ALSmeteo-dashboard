@@ -91,6 +91,29 @@
   .badge-mini { font-size: 0.7rem; font-weight: 600; padding: 0.1rem 0.4rem; border-radius: 4px; background: var(--bg-panel-raised); color: var(--brass); margin-right: 0.3rem; }
   .badge-nuova { background: #3D2F0C; color: #F0B429; }
   .voce-lido.nuova { border-left: 3px solid #F0B429; padding-left: 0.7rem; }
+  /* Barra azioni in cima e riquadri che si aprono solo su richiesta */
+  .barra-azioni { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .barra-azioni .btn-azione { display: inline-flex; align-items: center; border: none; border-radius: 6px; padding: 0.65rem 1.1rem; font-family: 'Space Grotesk', sans-serif; font-size: 0.85rem; font-weight: 600; cursor: pointer; text-decoration: none; }
+  .barra-azioni a.btn-modifica { border: 1px solid var(--line); }
+  .pannello-apribile { border-color: var(--brass-dim); }
+  .testa-pannello { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; }
+  .testa-pannello .sezione-titolo { margin: 0; }
+  .btn-chiudi { background: transparent; border: 1px solid var(--line); color: var(--ink-muted); border-radius: 8px; width: 36px; height: 36px; cursor: pointer; font-size: 1rem; flex-shrink: 0; }
+  .btn-chiudi:hover { color: var(--ink); border-color: var(--brass-dim); }
+  /* Segnalazioni in cima */
+  #segnalazioni.ci-sono-nuove { border-color: #F0B429; box-shadow: 0 0 0 1px #F0B429 inset; }
+  .conteggio-nuove { display: inline-block; margin-left: 0.4rem; background: #F0B429; color: #1A1206; font-weight: 700; font-size: 0.72rem; padding: 0.05rem 0.45rem; border-radius: 10px; vertical-align: 1px; }
+  .nessuna-nuova { font-size: 0.88rem; color: var(--ink-muted); padding: 0.2rem 0; }
+  .gia-viste { margin-top: 0.8rem; }
+  .gia-viste summary { cursor: pointer; font-size: 0.82rem; color: var(--brass); padding: 0.3rem 0; }
+  /* Informazioni utili: modulo guidato */
+  .campo-etichetta { display: block; font-size: 0.82rem; font-weight: 600; color: var(--ink); margin: 0.7rem 0 0.3rem; }
+  .campo-aiuto { font-weight: 400; color: var(--ink-muted); }
+  .anteprima-info { margin-top: 0.9rem; border: 1px dashed var(--line); border-radius: 10px; padding: 0.7rem 0.9rem; }
+  .anteprima-info .etichetta-anteprima { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-faint); margin-bottom: 0.4rem; }
+  .anteprima-info .titolo-anteprima { font-weight: 600; margin-bottom: 0.3rem; }
+  .anteprima-info .testo-anteprima { font-size: 0.88rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .anteprima-info a { color: var(--brass); }
   .scelta-punto { background: var(--bg-panel-raised); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; font-family: inherit; font-size: 0.8rem; padding: 0.35rem 0.4rem; }
   /* Telefono: prima i 4 pulsanti stavano su una riga sola e allargavano la
      pagina oltre lo schermo; ora vanno sotto il nome e a capo se serve. */
@@ -178,6 +201,32 @@
 </header>
 
 <main id="contenuto-principale" style="display:none;">
+  <div class="barra-azioni">
+    <button type="button" class="btn-azione btn-messaggio" id="apri-bacheca" aria-expanded="false" aria-controls="scrivi-bacheca">📣 Scrivi in bacheca</button>
+    <a class="btn-azione btn-modifica" href="lidi/" target="_blank" rel="noopener" style="text-decoration:none;">🏖️ Apri l'area lidi</a>
+  </div>
+
+  <!-- Si apre solo dal pulsante "Scrivi in bacheca". -->
+  <div class="pannello pannello-apribile" id="scrivi-bacheca" hidden>
+    <div class="testa-pannello">
+      <div class="sezione-titolo">Nuovo messaggio in bacheca</div>
+      <button type="button" class="btn-chiudi" id="chiudi-bacheca" aria-label="Chiudi">✕</button>
+    </div>
+    <p class="nota-area">Lo vedono tutti i lidi attivi nella loro area riservata.</p>
+    <textarea id="bacheca-testo" rows="4" maxlength="4000" placeholder="Scrivi una comunicazione per tutti i lidi…"></textarea>
+    <div class="opzioni-bacheca">
+      <label><input type="checkbox" id="bacheca-fissato"> 📌 In evidenza (resta in alto)</label>
+      <label><input type="checkbox" id="bacheca-telegram"> ✈️ Manda anche su Telegram a tutti i lidi attivi</label>
+    </div>
+    <button type="button" class="btn-azione btn-messaggio" id="bacheca-pubblica">Pubblica</button>
+  </div>
+
+  <!-- Segnalazioni dei lidi: in cima, così una nuova si vede subito. -->
+  <div class="pannello" id="segnalazioni">
+    <div class="sezione-titolo">Segnalazioni dai lidi<span id="conteggio-segnalazioni"></span></div>
+    <div id="lista-segnalazioni"><div class="messaggio-stato">Caricamento…</div></div>
+  </div>
+
   <div class="pannello">
     <div class="sezione-titolo">Stato del servizio</div>
     <div id="stato-stagione"><div class="messaggio-stato">Caricamento…</div></div>
@@ -193,34 +242,38 @@
     <div id="lista-attivi"><div class="messaggio-stato">Caricamento…</div></div>
   </div>
 
-  <!-- Area riservata ai lidi (lidi/): segnalazioni ricevute e bacheca. -->
-  <div class="pannello" id="segnalazioni">
-    <div class="sezione-titolo">Segnalazioni dai lidi</div>
-    <div id="lista-segnalazioni"><div class="messaggio-stato">Caricamento…</div></div>
-  </div>
 
   <div class="pannello" id="bacheca">
     <div class="sezione-titolo">Bacheca dell'area lidi</div>
-    <p class="nota-area">Quello che pubblicate qui lo vedono tutti i lidi attivi nella loro area riservata (<a href="lidi/" target="_blank" rel="noopener">apri l'area lidi</a>). I messaggi mandati ai lidi dalla plancia o con "✉️ Messaggio" ci finiscono da soli.</p>
-    <textarea id="bacheca-testo" rows="4" maxlength="4000" placeholder="Scrivi una comunicazione per tutti i lidi…"></textarea>
-    <div class="opzioni-bacheca">
-      <label><input type="checkbox" id="bacheca-fissato"> 📌 In evidenza (resta in alto)</label>
-      <label><input type="checkbox" id="bacheca-telegram"> ✈️ Manda anche su Telegram a tutti i lidi attivi</label>
-    </div>
-    <button type="button" class="btn-azione btn-messaggio" id="bacheca-pubblica">Pubblica</button>
-    <div id="lista-bacheca" style="margin-top:1rem;"><div class="messaggio-stato">Caricamento…</div></div>
+    <p class="nota-area">Messaggi che i lidi vedono nella loro area. Per scriverne uno nuovo usate <b>📣 Scrivi in bacheca</b> in alto. I messaggi mandati ai lidi dalla plancia o con "✉️ Messaggio" ci finiscono da soli.</p>
+    <div id="lista-bacheca"><div class="messaggio-stato">Caricamento…</div></div>
   </div>
 
   <div class="pannello" id="informazioni">
     <div class="sezione-titolo">Informazioni utili dell'area lidi</div>
-    <p class="nota-area">Schede fisse che i lidi trovano nella loro area (numeri utili, procedure, regolamenti…). Non scadono come la bacheca e restano nell'ordine che scegliete. Scrivete testo semplice: i link <b>https://</b> e i numeri di telefono diventano cliccabili da soli.</p>
-    <input type="text" id="info-titolo" maxlength="120" placeholder="Titolo, es. Numeri utili">
-    <textarea id="info-testo" rows="5" maxlength="4000" placeholder="Testo della scheda…"></textarea>
-    <div class="riga-pulsanti">
-      <button type="button" class="btn-azione btn-messaggio" id="info-salva">Aggiungi scheda</button>
-      <button type="button" class="btn-azione btn-modifica" id="info-annulla" hidden>Annulla modifica</button>
+    <p class="nota-area">Sono le schede fisse della sezione <b>Info utili</b> dell'area lidi: numeri utili, procedure, regolamenti… Restano finché non le eliminate e i lidi le vedono nell'ordine qui sotto (cambiatelo con ↑ ↓).</p>
+    <div id="lista-informazioni"><div class="messaggio-stato">Caricamento…</div></div>
+    <div class="riga-pulsanti"><button type="button" class="btn-azione btn-messaggio" id="info-nuova">+ Nuova scheda</button></div>
+
+    <!-- Modulo: si apre con "+ Nuova scheda" o con "Modifica". -->
+    <div id="modulo-info" class="pannello pannello-apribile" style="margin:1rem 0 0;" hidden>
+      <div class="testa-pannello">
+        <div class="sezione-titolo" id="modulo-info-titolo">Nuova scheda</div>
+        <button type="button" class="btn-chiudi" id="info-annulla" aria-label="Chiudi">✕</button>
+      </div>
+      <label class="campo-etichetta" for="info-titolo">1. Titolo <span class="campo-aiuto">— è quello che il lido tocca per aprire la scheda</span></label>
+      <input type="text" id="info-titolo" maxlength="120" placeholder="es. Numeri utili">
+      <label class="campo-etichetta" for="info-testo">2. Testo <span class="campo-aiuto">— testo semplice, una voce per riga; link https:// e numeri di telefono diventano cliccabili</span></label>
+      <textarea id="info-testo" rows="6" maxlength="4000" placeholder="es.&#10;Emergenze: 112&#10;Guardia Costiera: 1530&#10;Plancia Omnia ALS: 333 1234567"></textarea>
+      <div class="anteprima-info" aria-live="polite">
+        <div class="etichetta-anteprima">Anteprima: così la vedono i lidi</div>
+        <div class="titolo-anteprima" id="anteprima-titolo"></div>
+        <div class="testo-anteprima" id="anteprima-testo"></div>
+      </div>
+      <div class="riga-pulsanti">
+        <button type="button" class="btn-azione btn-messaggio" id="info-salva">3. Salva scheda</button>
+      </div>
     </div>
-    <div id="lista-informazioni" style="margin-top:1rem;"><div class="messaggio-stato">Caricamento…</div></div>
   </div>
 </main>
 
@@ -562,7 +615,7 @@ async function caricaAreaLidi() {
   const TIPI = { mare: "🌊 Mare", corrente: "🌀 Corrente", meteo: "⛅ Meteo", altro: "📝 Altro" };
 
   const contSegn = document.getElementById("lista-segnalazioni");
-  contSegn.innerHTML = segnalazioni.length ? segnalazioni.map((s) => `
+  const voceSegnalazione = (s) => `
     <div class="voce-lido ${s.stato === "nuova" ? "nuova" : ""}" data-id="${escapeHtml(s.id)}">
       <div class="info-lido">
         <div class="nome-lido">${s.stato === "nuova" ? `<span class="badge-mini badge-nuova">Nuova</span>` : ""}${escapeHtml(s.nomeLido)} · ${escapeHtml(TIPI[s.tipo] || s.tipo)}</div>
@@ -570,7 +623,14 @@ async function caricaAreaLidi() {
         <div class="testo-voce">${escapeHtml(s.testo)}</div>
       </div>
       <div class="azioni-lido">${s.stato === "nuova" ? `<button class="btn-azione btn-modifica" data-azione-segn="vista">✓ Vista</button>` : ""}</div>
-    </div>`).join("") : `<div class="messaggio-stato">Nessuna segnalazione ricevuta.</div>`;
+    </div>`;
+  const nuove = segnalazioni.filter((s) => s.stato === "nuova");
+  const viste = segnalazioni.filter((s) => s.stato !== "nuova");
+  const vistePrimaAperte = !!contSegn.querySelector(".gia-viste[open]");
+  document.getElementById("segnalazioni").classList.toggle("ci-sono-nuove", nuove.length > 0);
+  document.getElementById("conteggio-segnalazioni").innerHTML = nuove.length ? `<span class="conteggio-nuove">${nuove.length} ${nuove.length === 1 ? "nuova" : "nuove"}</span>` : "";
+  contSegn.innerHTML = (nuove.length ? nuove.map(voceSegnalazione).join("") : `<div class="nessuna-nuova">✓ Nessuna segnalazione nuova.</div>`)
+    + (viste.length ? `<details class="gia-viste"${vistePrimaAperte ? " open" : ""}><summary>Già viste (${viste.length})</summary>${viste.map(voceSegnalazione).join("")}</details>` : "");
   contSegn.querySelectorAll('[data-azione-segn="vista"]').forEach((b) => b.addEventListener("click", async () => {
     b.disabled = true;
     try { await chiamaAreaLidi({ azione: "segnalazioneVista", id: b.closest(".voce-lido").getAttribute("data-id") }); await caricaAreaLidi(); }
@@ -605,14 +665,46 @@ async function caricaAreaLidi() {
 let infoInModifica = null; // id della scheda che si sta modificando
 let schedeInfo = [];
 
+// Apre il modulo (vuoto per una scheda nuova, compilato per "Modifica");
+// moduloInfo(false) lo chiude.
 function moduloInfo(scheda = null) {
+  const modulo = document.getElementById("modulo-info");
+  if (scheda === false) { infoInModifica = null; modulo.hidden = true; document.getElementById("info-nuova").hidden = false; return; }
   infoInModifica = scheda ? scheda.id : null;
   document.getElementById("info-titolo").value = scheda ? scheda.titolo : "";
   document.getElementById("info-testo").value = scheda ? scheda.testo : "";
-  document.getElementById("info-salva").textContent = scheda ? "Salva modifiche" : "Aggiungi scheda";
-  document.getElementById("info-annulla").hidden = !scheda;
-  if (scheda) document.getElementById("info-titolo").focus();
+  document.getElementById("modulo-info-titolo").textContent = scheda ? "Modifica scheda" : "Nuova scheda";
+  modulo.hidden = false;
+  document.getElementById("info-nuova").hidden = true;
+  aggiornaAnteprimaInfo();
+  modulo.scrollIntoView({ behavior: "smooth", block: "center" });
+  document.getElementById("info-titolo").focus({ preventScroll: true });
 }
+
+// Anteprima con le stesse regole dell'area lidi: link https e numeri di
+// telefono cliccabili, nessun HTML interpretato.
+const RE_CLICCABILI = /(https:\/\/[^\s<>"]+[^\s<>".,;:!?)])|((?:\+39[\s.]?)?(?:0\d{1,3}|3\d{2})[\s.]?\d{3,4}[\s.]?\d{3,4})|\b(112|113|115|118|1530)\b/g;
+function aggiornaAnteprimaInfo() {
+  const titolo = document.getElementById("info-titolo").value.trim();
+  const testo = document.getElementById("info-testo").value;
+  document.getElementById("anteprima-titolo").textContent = titolo || "(titolo)";
+  const box = document.getElementById("anteprima-testo");
+  box.textContent = "";
+  let ultimo = 0;
+  for (const m of testo.matchAll(RE_CLICCABILI)) {
+    box.appendChild(document.createTextNode(testo.slice(ultimo, m.index)));
+    const a = document.createElement("a");
+    a.textContent = m[0];
+    a.href = m[1] ? m[1] : "tel:" + m[0].replace(/[\s.]/g, "");
+    if (m[1]) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+    box.appendChild(a);
+    ultimo = m.index + m[0].length;
+  }
+  box.appendChild(document.createTextNode(testo.slice(ultimo) || (testo ? "" : "(testo)")));
+}
+document.getElementById("info-titolo").addEventListener("input", aggiornaAnteprimaInfo);
+document.getElementById("info-testo").addEventListener("input", aggiornaAnteprimaInfo);
+document.getElementById("info-nuova").addEventListener("click", () => moduloInfo());
 
 function renderInformazioniStaff(voci) {
   schedeInfo = voci;
@@ -630,22 +722,22 @@ function renderInformazioniStaff(voci) {
         <button class="btn-azione btn-modifica" data-azione-info="modifica">Modifica</button>
         <button class="btn-azione btn-revoca" data-azione-info="elimina">Elimina</button>
       </div>
-    </div>`).join("") : `<div class="messaggio-stato">Nessuna scheda: aggiungete la prima qui sopra.</div>`;
+    </div>`).join("") : `<div class="messaggio-stato">Ancora nessuna scheda. Premete <b>+ Nuova scheda</b> qui sotto per crearne una (es. "Numeri utili").</div>`;
   cont.querySelectorAll("[data-azione-info]").forEach((b) => b.addEventListener("click", async () => {
     const id = b.closest(".voce-lido").getAttribute("data-id");
     const azione = b.getAttribute("data-azione-info");
-    if (azione === "modifica") { moduloInfo(schedeInfo.find((v) => v.id === id)); document.getElementById("informazioni").scrollIntoView({ behavior: "smooth" }); return; }
+    if (azione === "modifica") { moduloInfo(schedeInfo.find((v) => v.id === id)); return; }
     if (azione === "elimina" && !confirm("Eliminare questa scheda dalle informazioni utili dei lidi?")) return;
     b.disabled = true;
     try {
       await chiamaAreaLidi(azione === "elimina" ? { azione: "infoElimina", id } : { azione: "infoSposta", id, verso: azione });
-      if (azione === "elimina" && infoInModifica === id) moduloInfo();
+      if (azione === "elimina" && infoInModifica === id) moduloInfo(false);
       await caricaAreaLidi();
     } catch (errore) { alert(`Errore: ${errore.message}`); b.disabled = false; }
   }));
 }
 
-document.getElementById("info-annulla").addEventListener("click", () => moduloInfo());
+document.getElementById("info-annulla").addEventListener("click", () => moduloInfo(false));
 document.getElementById("info-salva").addEventListener("click", async () => {
   const bottone = document.getElementById("info-salva");
   const titolo = document.getElementById("info-titolo").value.trim();
@@ -654,7 +746,7 @@ document.getElementById("info-salva").addEventListener("click", async () => {
   bottone.disabled = true;
   try {
     await chiamaAreaLidi({ azione: "infoSalva", id: infoInModifica, titolo, testo });
-    moduloInfo();
+    moduloInfo(false);
     await caricaAreaLidi();
   } catch (errore) {
     alert(`Errore: ${errore.message}`);
@@ -662,6 +754,15 @@ document.getElementById("info-salva").addEventListener("click", async () => {
     bottone.disabled = false;
   }
 });
+
+function apriScriviBacheca(apri) {
+  const riquadro = document.getElementById("scrivi-bacheca");
+  riquadro.hidden = !apri;
+  document.getElementById("apri-bacheca").setAttribute("aria-expanded", String(apri));
+  if (apri) { riquadro.scrollIntoView({ behavior: "smooth", block: "start" }); document.getElementById("bacheca-testo").focus({ preventScroll: true }); }
+}
+document.getElementById("apri-bacheca").addEventListener("click", () => apriScriviBacheca(document.getElementById("scrivi-bacheca").hidden));
+document.getElementById("chiudi-bacheca").addEventListener("click", () => apriScriviBacheca(false));
 
 document.getElementById("bacheca-pubblica").addEventListener("click", async () => {
   const bottone = document.getElementById("bacheca-pubblica");
@@ -676,6 +777,7 @@ document.getElementById("bacheca-pubblica").addEventListener("click", async () =
     document.getElementById("bacheca-fissato").checked = false;
     document.getElementById("bacheca-telegram").checked = false;
     if (ancheTelegram) alert(`Pubblicata e inviata su Telegram a ${esito.numeroLidi} ${esito.numeroLidi === 1 ? "lido" : "lidi"}.`);
+    apriScriviBacheca(false);
     await caricaAreaLidi();
   } catch (errore) {
     alert(`Errore: ${errore.message}`);
@@ -709,6 +811,16 @@ onAuthStateChanged(auth, (utente) => {
   document.getElementById("contenuto-principale").style.display = utente ? "block" : "none";
   if (utente) caricaTutto();
 });
+
+// Segnalazioni (e bacheca/schede) ricaricate ogni minuto mentre la pagina è
+// aperta e visibile, e subito quando si torna sulla scheda del browser:
+// una segnalazione nuova compare in cima senza dover ricaricare.
+async function aggiornaAreaLidiSilenzioso() {
+  if (!auth.currentUser || document.visibilityState !== "visible") return;
+  try { await caricaAreaLidi(); } catch (errore) { console.warn("Aggiornamento segnalazioni non riuscito:", errore.message); }
+}
+setInterval(aggiornaAreaLidiSilenzioso, 60 * 1000);
+document.addEventListener("visibilitychange", aggiornaAreaLidiSilenzioso);
 
 // Messaggio di errore del login in base al codice Firebase: prima ogni
 // problema (rete assente, troppi tentativi) veniva mostrato come
