@@ -104,9 +104,7 @@
   .comunicazione-testo a { color: var(--brass); }
   .comunicazione.fissata { background: var(--bg-panel-raised); border-radius: 10px; border-top: none; padding: 0.8rem 0.9rem; margin-bottom: 0.6rem; }
 
-  /* Avviso: sono previsioni */
-  .avviso-previsione { display: flex; gap: 0.6rem; align-items: flex-start; font-size: 0.88rem; line-height: 1.45; padding: 0.7rem 0.8rem; margin: 0 0 0.9rem; border-radius: 10px; background: var(--flag-giallo-bg); border: 1px solid var(--flag-giallo); }
-  .avviso-previsione b { color: var(--flag-giallo); }
+  /* Nota a fondo pagina: sono previsioni */
   .piede { max-width: var(--larghezza-pagina); margin: 0 auto; padding: 0.4rem 1.25rem 2rem; font-size: 0.78rem; color: var(--ink-muted); line-height: 1.5; text-align: center; }
 
   /* Informazioni utili */
@@ -173,7 +171,6 @@
 
     <section id="previsione" class="pannello">
       <div class="sezione-titolo">Previsione</div>
-      <p class="avviso-previsione"><span aria-hidden="true">⚠️</span><span><b>Sono previsioni, e vanno sempre prese come tali.</b> Sono stime calcolate da modelli meteo: possono cambiare anche nel giro di poche ore e non sostituiscono quello che vedete in spiaggia. Contano sempre l'osservazione diretta del mare e le indicazioni dello staff.</span></p>
       <div id="previsione-corpo"><div class="messaggio-stato">Caricamento…</div></div>
     </section>
 
@@ -205,8 +202,8 @@
 </main>
 
 <footer class="piede">
-  Situazione e previsioni sono indicative e vanno sempre prese come tali: le decisioni in spiaggia restano a chi vede il mare.
-  Per le emergenze chiamate il 112 o la Guardia Costiera al 1530.
+  I dati riportati sono previsioni elaborate da modelli meteorologici e hanno valore indicativo:
+  non sostituiscono la valutazione diretta delle condizioni in spiaggia.
 </footer>
 
 <script type="module">
