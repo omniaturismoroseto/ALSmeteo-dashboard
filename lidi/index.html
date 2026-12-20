@@ -307,6 +307,10 @@ function mostraArea() {
 
 // Direzione del vento con le sigle della rosa a 16 settori (N, NNE, NE… O = ovest).
 const SIGLE_VENTO = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO"];
+// Nome tradizionale per ciascuna delle 16 sigle (NNE = Tramontana, OSO = Ponente...):
+// così sigla e nome coincidono sempre.
+const NOMI_VENTO_16 = ["Tramontana", "Tramontana", "Grecale", "Levante", "Levante", "Levante", "Scirocco", "Ostro", "Ostro", "Ostro", "Libeccio", "Ponente", "Ponente", "Ponente", "Maestrale", "Tramontana"];
+const conNome = (sigla) => (SIGLE_VENTO.includes(sigla) ? `${sigla} (${NOMI_VENTO_16[SIGLE_VENTO.indexOf(sigla)]})` : sigla);
 function siglaDa(v) {
   if (v?.sigla) return v.sigla;
   const g = v?.direzioneGradi;
@@ -334,7 +338,7 @@ function renderSituazione(s) {
         <div class="riquadro">
           <div class="riquadro-etichetta">💨 Vento</div>
           <div><span class="valore-grande">${numero(v?.nodi)}</span><span class="valore-unita">nodi</span></div>
-          <div class="riquadro-dettaglio">${siglaDa(v) ? "da " + escapeHtml(siglaDa(v)) : "direzione n/d"}${typeof v?.raffica === "number" ? ` · raffiche fino a ${numero(v.raffica)}` : ""}</div>
+          <div class="riquadro-dettaglio">${siglaDa(v) ? "da " + escapeHtml(conNome(siglaDa(v))) : "direzione n/d"}${typeof v?.raffica === "number" ? ` · raffiche fino a ${numero(v.raffica)}` : ""}</div>
         </div>
         <div class="riquadro">
           <div class="riquadro-etichetta">🌊 Mare</div>
@@ -358,7 +362,7 @@ function renderPrevisione(giorni) {
         <div class="fascia">
           <div><div class="fascia-nome">${escapeHtml(f.nome)}</div><div class="fascia-ore mono">${escapeHtml(f.orario)}</div></div>
           <div class="fascia-dati">
-            💨 <b>${f.ventoMin === f.ventoMax ? numero(f.ventoMax) : `${numero(f.ventoMin)}–${numero(f.ventoMax)}`} nodi</b>${f.ventoSigla || f.vento ? " da " + escapeHtml(f.ventoSigla || f.vento) : ""}${typeof f.rafficaMax === "number" ? `, raffiche fino a ${numero(f.rafficaMax)}` : ""}<br>
+            💨 <b>${f.ventoMin === f.ventoMax ? numero(f.ventoMax) : `${numero(f.ventoMin)}–${numero(f.ventoMax)}`} nodi</b>${f.ventoSigla ? " da " + escapeHtml(conNome(f.ventoSigla)) : f.vento ? " da " + escapeHtml(f.vento) : ""}${typeof f.rafficaMax === "number" ? `, raffiche fino a ${numero(f.rafficaMax)}` : ""}<br>
             🌊 Mare ${escapeHtml(f.mare || "n/d")} · 🌧 Pioggia ${typeof f.pioggiaMax === "number" ? numero(f.pioggiaMax) + "%" : "n/d"}
             ${f.garbino ? `<br><span class="tag-garbino">⚠ Rischio garbino</span>` : ""}
           </div>
