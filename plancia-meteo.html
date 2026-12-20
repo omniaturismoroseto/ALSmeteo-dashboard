@@ -711,6 +711,7 @@
   .avviso-allerta { border-left-color: var(--flag-rosso); color: var(--ink); }
   .avviso-attenzione { border-left-color: var(--flag-giallo); color: var(--ink); }
   .nessun-avviso { margin: 0; font-size: 0.85rem; color: var(--ink-muted); }
+  .avviso-segnalazioni-lidi { display: block; margin-bottom: 1rem; padding: 0.7rem 0.9rem; border-radius: 10px; border: 1px solid var(--brass-dim); background: var(--bg-panel-raised); color: var(--brass); font-size: 0.88rem; font-weight: 600; text-decoration: none; }
   .avviso-dato-vecchio { background: var(--flag-rosso-bg); border: 1px solid var(--flag-rosso); color: var(--flag-rosso); font-size: 0.88rem; padding: 0.7rem 0.9rem; border-radius: 10px; margin-bottom: 1rem; }
 
   /* --- Schede: etichette dei valori ------------------------------------- */
@@ -1620,6 +1621,7 @@ function renderTutto() {
   contenutoAlto.innerHTML =
     renderAvvisoDatoVecchio() +
     renderBandiera(ultimoStato) +
+    renderSegnalazioniNuoveLidi() +
     renderAvvisi(ultimoStato.eventi, ultimoStato.tendenzeMare, ultimoStato.fronti, ultimoStato.confrontoEsterno, ultimoStato.confrontoMeteoAM, ultimoStato.confrontoMareCMEMS) +
     renderPunti(ultimoStato);
   contenuto.innerHTML =
@@ -1706,9 +1708,32 @@ function selezionaPunto(puntoId) {
 
 // Restituisce true se la lettura è riuscita, false se c'è stato un errore
 // di connessione (usato dal pulsante "aggiorna" per dare un riscontro).
+// Segnalazioni nuove arrivate dall'area lidi: un rimando a Gestione lidi in
+// cima alla plancia. Letto in parallelo ai dati meteo; se non riesce (es.
+// funzione non ancora pubblicata) non mostra nulla e non blocca la plancia.
+let segnalazioniNuoveLidi = 0;
+async function contaSegnalazioniNuoveLidi() {
+  if (!auth.currentUser) return 0;
+  const idToken = await auth.currentUser.getIdToken();
+  const risposta = await fetch("https://europe-west1-app-segnalazioni-omnia-roseto.cloudfunctions.net/gestioneAreaLidi", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+    body: JSON.stringify({ azione: "conteggioNuove" }),
+  });
+  if (!risposta.ok) return 0;
+  const dati = await risposta.json();
+  return typeof dati.nuove === "number" ? dati.nuove : 0;
+}
+function renderSegnalazioniNuoveLidi() {
+  if (!segnalazioniNuoveLidi) return "";
+  const n = segnalazioniNuoveLidi;
+  return `<a class="avviso-segnalazioni-lidi" href="gestione-lidi.html#segnalazioni">📨 ${n} ${n === 1 ? "segnalazione nuova" : "segnalazioni nuove"} dai lidi →</a>`;
+}
+
 async function caricaDati() {
   const oggi = dataOggiRoma();
   let riuscito = true;
+  const promessaSegnalazioni = contaSegnalazioniNuoveLidi().catch(() => 0);
 
   try {
     const [docOggi, rilevazioniSnap, docStazione, docPubbliche, docGriglia] = await Promise.all([
@@ -1795,6 +1820,7 @@ async function caricaDati() {
     riuscito = false;
   }
 
+  segnalazioniNuoveLidi = await promessaSegnalazioni;
   renderTutto();
   return riuscito;
 }

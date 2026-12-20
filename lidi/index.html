@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Omnia Lidi</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0A1C24">
+<link rel="apple-touch-icon" href="../icona-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-abyss: #0A1C24; --bg-panel: #0F2733; --bg-panel-raised: #163542;
+    --ink: #E8F0EE; --ink-muted: #7FA0A8; --ink-faint: #7896A0;
+    --brass: #C99B4A; --brass-dim: #8C6E3B; --line: #234653;
+    --flag-verde: #2F9E44; --flag-verde-bg: #163C24;
+    --flag-giallo: #F0B429; --flag-giallo-bg: #3D2F0C;
+    --flag-rosso: #E0393E; --flag-rosso-bg: #3D1416;
+    --larghezza-pagina: 760px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg-abyss); color: var(--ink); font-family: 'Space Grotesk', sans-serif; -webkit-font-smoothing: antialiased; padding: 0 0 3rem; }
+  .mono { font-family: 'IBM Plex Mono', monospace; }
+  [hidden] { display: none !important; }
+
+  header {
+    position: sticky; top: 0; z-index: 10; background: var(--bg-abyss); border-bottom: 1px solid var(--line);
+    padding: 0.85rem max(1rem, calc((100% - var(--larghezza-pagina)) / 2 + 1.25rem)) 0.65rem;
+  }
+  .titolo-riga { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
+  h1 { font-size: 0.95rem; font-weight: 600; letter-spacing: 0.02em; margin: 0; text-transform: uppercase; }
+  h1 span { color: var(--brass); }
+  .sottotitolo { margin: 0.2rem 0 0; font-size: 0.8rem; color: var(--ink-muted); }
+  .azioni-testata { display: flex; gap: 0.4rem; flex-shrink: 0; }
+  .bottone-piccolo {
+    background: transparent; border: 1px solid var(--line); color: var(--ink-muted); font-family: inherit; font-size: 0.8rem;
+    padding: 0.35rem 0.75rem; border-radius: 20px; cursor: pointer; min-height: 32px;
+  }
+  .bottone-piccolo:hover { border-color: var(--brass-dim); color: var(--brass); }
+  .bottone-piccolo:disabled { opacity: 0.5; cursor: default; }
+  .sezioni { display: flex; gap: 0.45rem; margin-top: 0.6rem; overflow-x: auto; scrollbar-width: none; }
+  .sezioni::-webkit-scrollbar { display: none; }
+  .sezioni a { color: var(--brass); font-size: 0.8rem; text-decoration: none; padding: 0.35rem 0.75rem; border: 1px solid var(--brass-dim); border-radius: 20px; white-space: nowrap; }
+  a:focus-visible, button:focus-visible, textarea:focus-visible, input:focus-visible + label { outline: 2px solid var(--brass); outline-offset: 2px; }
+
+  main { max-width: var(--larghezza-pagina); margin: 0 auto; padding: 1.2rem 1.25rem 0; }
+  section { scroll-margin-top: 7.5rem; }
+  .pannello { background: var(--bg-panel); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.1rem; margin-bottom: 1rem; }
+  .sezione-titolo { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); margin: 0 0 0.75rem; }
+  .messaggio-stato { padding: 1.5rem 0.5rem; text-align: center; color: var(--ink-muted); font-size: 0.9rem; }
+  .nota { font-size: 0.8rem; color: var(--ink-muted); line-height: 1.45; margin: 0.6rem 0 0; }
+
+  /* Accesso */
+  .accesso { text-align: center; padding: 2rem 1.25rem; margin-top: 1rem; }
+  .accesso h2 { font-size: 1.15rem; margin: 0 0 0.5rem; }
+  .accesso p { color: var(--ink-muted); font-size: 0.9rem; line-height: 1.5; margin: 0 0 1.2rem; }
+  #pulsante-telegram { min-height: 48px; display: flex; justify-content: center; }
+  .errore { color: var(--flag-rosso) !important; font-size: 0.85rem !important; margin-top: 1rem !important; }
+
+  /* Bandiera */
+  .fascia-bandiera { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; padding: 0.9rem 1rem; margin-bottom: 1rem; border-radius: 12px; border: 1px solid var(--line); background: var(--bg-panel); }
+  .fascia-segno { width: 8px; align-self: stretch; min-height: 2.6rem; border-radius: 4px; background: var(--ink-faint); }
+  .fascia-testi { flex: 1; min-width: 12rem; }
+  .fascia-titolo { font-size: 1.25rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+  .fascia-motivo { font-size: 0.92rem; margin-top: 0.2rem; line-height: 1.4; }
+  .fascia-garbino { font-size: 0.82rem; font-weight: 600; color: var(--flag-rosso); background: var(--flag-rosso-bg); padding: 0.3rem 0.6rem; border-radius: 6px; }
+  .fascia-verde { background: var(--flag-verde-bg); border-color: var(--flag-verde); } .fascia-verde .fascia-segno { background: var(--flag-verde); } .fascia-verde .fascia-titolo { color: var(--flag-verde); }
+  .fascia-giallo { background: var(--flag-giallo-bg); border-color: var(--flag-giallo); } .fascia-giallo .fascia-segno { background: var(--flag-giallo); } .fascia-giallo .fascia-titolo { color: var(--flag-giallo); }
+  .fascia-rosso { background: var(--flag-rosso-bg); border-color: var(--flag-rosso); } .fascia-rosso .fascia-segno { background: var(--flag-rosso); } .fascia-rosso .fascia-titolo { color: var(--flag-rosso); }
+  .fascia-fuori_orario .fascia-titolo { color: var(--ink-muted); }
+
+  /* Adesso */
+  .adesso { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+  .valore-grande { font-family: 'IBM Plex Mono', monospace; font-size: 1.9rem; font-weight: 600; line-height: 1.1; }
+  .valore-unita { font-size: 0.85rem; color: var(--ink-muted); margin-left: 0.25rem; }
+  .riquadro { background: var(--bg-panel-raised); border-radius: 10px; padding: 0.8rem 0.9rem; }
+  .riquadro-etichetta { font-size: 0.78rem; color: var(--ink-muted); margin-bottom: 0.3rem; }
+  .riquadro-dettaglio { font-size: 0.9rem; margin-top: 0.3rem; }
+  .lista-avvisi { list-style: none; margin: 0.9rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+  .avviso { padding-left: 0.65rem; border-left: 3px solid var(--ink-faint); font-size: 0.92rem; line-height: 1.4; color: var(--ink-muted); }
+  .avviso-allerta { border-left-color: var(--flag-rosso); color: var(--ink); }
+  .avviso-attenzione { border-left-color: var(--flag-giallo); color: var(--ink); }
+  .dato-delle { font-size: 0.8rem; color: var(--ink-muted); margin-top: 0.8rem; }
+  .dato-vecchio { color: var(--flag-giallo); }
+
+  /* Previsione */
+  .giorno + .giorno { margin-top: 1.1rem; }
+  .giorno-titolo { font-weight: 600; font-size: 1rem; margin: 0 0 0.5rem; }
+  .fascia { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr); gap: 0.6rem; padding: 0.65rem 0; border-top: 1px solid var(--line); align-items: start; }
+  .fascia-nome { font-weight: 600; font-size: 0.95rem; }
+  .fascia-ore { font-size: 0.78rem; color: var(--ink-muted); }
+  .fascia-dati { font-size: 0.92rem; line-height: 1.45; }
+  .fascia-dati b { font-weight: 600; }
+  .tag-garbino { display: inline-block; margin-top: 0.25rem; font-size: 0.78rem; font-weight: 600; color: var(--flag-rosso); }
+
+  /* Bacheca */
+  .comunicazione { padding: 0.8rem 0; border-top: 1px solid var(--line); }
+  .comunicazione:first-of-type { border-top: none; padding-top: 0; }
+  .comunicazione-testa { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; font-size: 0.78rem; color: var(--ink-muted); margin-bottom: 0.35rem; }
+  .etichetta { font-size: 0.72rem; font-weight: 600; padding: 0.1rem 0.45rem; border-radius: 4px; background: var(--bg-panel-raised); color: var(--brass); }
+  .comunicazione-testo { font-size: 0.95rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .comunicazione-testo a { color: var(--brass); }
+  .comunicazione.fissata { background: var(--bg-panel-raised); border-radius: 10px; border-top: none; padding: 0.8rem 0.9rem; margin-bottom: 0.6rem; }
+
+  /* Segnala */
+  .tipi { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.7rem; border: none; padding: 0; }
+  .tipi input { position: absolute; opacity: 0; pointer-events: none; }
+  .tipi label { cursor: pointer; font-size: 0.88rem; padding: 0.45rem 0.85rem; border-radius: 20px; border: 1px solid var(--line); color: var(--ink-muted); min-height: 36px; display: inline-flex; align-items: center; }
+  .tipi input:checked + label { border-color: var(--brass); color: var(--brass); background: var(--bg-panel-raised); }
+  textarea { width: 100%; min-height: 6rem; resize: vertical; background: var(--bg-panel-raised); border: 1px solid var(--line); color: var(--ink); font-family: inherit; font-size: 0.95rem; padding: 0.7rem 0.8rem; border-radius: 10px; line-height: 1.45; }
+  textarea:focus { outline: none; border-color: var(--brass); }
+  .bottone-principale { margin-top: 0.7rem; width: 100%; background: var(--brass); color: #1A1206; border: none; font-family: inherit; font-weight: 600; font-size: 0.95rem; padding: 0.8rem; border-radius: 10px; cursor: pointer; }
+  .bottone-principale:disabled { opacity: 0.6; cursor: default; }
+  .esito-ok { color: var(--flag-verde) !important; }
+
+  @media (max-width: 520px) {
+    .adesso { grid-template-columns: minmax(0, 1fr); }
+    .fascia { grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="titolo-riga">
+    <div>
+      <h1><span>Omnia</span> · Lidi</h1>
+      <p class="sottotitolo" id="nome-lido">Area riservata ai lidi</p>
+    </div>
+    <div class="azioni-testata">
+      <button type="button" class="bottone-piccolo" id="btn-aggiorna" aria-label="Aggiorna" title="Aggiorna" hidden>↻</button>
+      <button type="button" class="bottone-piccolo" id="btn-esci" hidden>esci</button>
+    </div>
+  </div>
+  <nav class="sezioni" id="sezioni" hidden aria-label="Sezioni">
+    <a href="#situazione">Situazione</a>
+    <a href="#previsione">Previsione</a>
+    <a href="#bacheca">Bacheca</a>
+    <a href="#segnala">Segnala</a>
+  </nav>
+</header>
+
+<main>
+  <section id="accesso" class="pannello accesso" hidden>
+    <h2>Area riservata ai lidi</h2>
+    <p>Situazione del mare, previsione, comunicazioni dello staff Omnia ALS e segnalazioni.<br>
+      Entra con l'account Telegram con cui ricevete gli avvisi meteo.</p>
+    <div id="pulsante-telegram"></div>
+    <p class="errore" id="accesso-errore" role="alert"></p>
+    <p class="nota">Non siete ancora iscritti? Scrivete al bot Telegram <b>@Meteo_OmniaALS_bot</b>.</p>
+  </section>
+
+  <div id="area" hidden>
+    <section id="situazione"><div class="messaggio-stato">Caricamento…</div></section>
+
+    <section id="previsione" class="pannello">
+      <div class="sezione-titolo">Previsione</div>
+      <div id="previsione-corpo"><div class="messaggio-stato">Caricamento…</div></div>
+    </section>
+
+    <section id="bacheca" class="pannello">
+      <div class="sezione-titolo">Comunicazioni dello staff</div>
+      <div id="bacheca-corpo"><div class="messaggio-stato">Caricamento…</div></div>
+    </section>
+
+    <section id="segnala" class="pannello">
+      <div class="sezione-titolo">Segnala allo staff</div>
+      <fieldset class="tipi">
+        <legend class="nota" style="margin:0 0 0.5rem;">Di cosa si tratta?</legend>
+        <input type="radio" name="tipo" id="tipo-mare" value="mare" checked><label for="tipo-mare">🌊 Mare</label>
+        <input type="radio" name="tipo" id="tipo-corrente" value="corrente"><label for="tipo-corrente">🌀 Corrente</label>
+        <input type="radio" name="tipo" id="tipo-meteo" value="meteo"><label for="tipo-meteo">⛅ Meteo</label>
+        <input type="radio" name="tipo" id="tipo-altro" value="altro"><label for="tipo-altro">📝 Altro</label>
+      </fieldset>
+      <label for="segnala-testo" class="nota" style="display:block; margin:0 0 0.4rem;">Cosa vedete?</label>
+      <textarea id="segnala-testo" maxlength="1000" placeholder="Es. mare più mosso del previsto, corrente forte davanti allo stabilimento…"></textarea>
+      <button type="button" class="bottone-principale" id="segnala-invia">Invia segnalazione</button>
+      <p class="nota" id="segnala-stato" role="status">Arriva subito allo staff Omnia ALS. Per le emergenze chiamate sempre i soccorsi.</p>
+    </section>
+  </div>
+</main>
+
+<script type="module">
+// --- CONFIGURAZIONE ------------------------------------------------------------
+const URL_API = "https://europe-west1-app-segnalazioni-omnia-roseto.cloudfunctions.net/areaLidi";
+const BOT_TELEGRAM = "Meteo_OmniaALS_bot"; // il bot dei lidi: il suo dominio va registrato su @BotFather (/setdomain)
+const CHIAVE_SESSIONE = "omniaLidiSessione";
+const CHIAVE_NOME = "omniaLidiNome";
+const DATO_VECCHIO_MIN = 90;
+
+const $ = (id) => document.getElementById(id);
+
+function escapeHtml(valore) {
+  return String(valore ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+const leggi = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const scrivi = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* memoria non disponibile */ } };
+const numero = (v, cifre = 0) => (typeof v === "number" && Number.isFinite(v) ? v.toLocaleString("it-IT", { maximumFractionDigits: cifre, minimumFractionDigits: cifre }) : "—");
+const oraIt = (iso) => new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+function quandoIt(iso) {
+  const d = new Date(iso), giorno = (x) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(x);
+  if (giorno(d) === giorno(new Date())) return "oggi " + oraIt(iso);
+  if (giorno(d) === giorno(new Date(Date.now() - 864e5))) return "ieri " + oraIt(iso);
+  return new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", day: "numeric", month: "short" }).format(d) + " " + oraIt(iso);
+}
+
+let sessione = leggi(CHIAVE_SESSIONE);
+
+// --- API -----------------------------------------------------------------------
+async function chiamaApi(metodo, corpo) {
+  const risposta = await fetch(URL_API, {
+    method: metodo,
+    headers: { "Content-Type": "application/json", ...(sessione ? { Authorization: `Bearer ${sessione}` } : {}) },
+    body: corpo ? JSON.stringify(corpo) : undefined,
+  });
+  let dati = {};
+  try { dati = await risposta.json(); } catch { /* risposta vuota */ }
+  if (risposta.status === 401 && sessione) {
+    esci(dati.errore || "Accedi di nuovo.");
+    throw Object.assign(new Error(dati.errore || "Sessione scaduta"), { daServer: true, gestito: true });
+  }
+  if (!risposta.ok) throw Object.assign(new Error(dati.errore || "Errore"), { daServer: !!dati.errore });
+  return dati;
+}
+
+// --- ACCESSO -----------------------------------------------------------------------
+// Il pulsante ufficiale di Telegram chiama window.onTelegramAuth con i dati
+// firmati da Telegram; il backend li verifica e restituisce la sessione.
+window.onTelegramAuth = async (utente) => {
+  const errore = $("accesso-errore");
+  errore.textContent = "Accesso in corso…";
+  try {
+    const dati = await chiamaApi("POST", { azione: "accesso", telegram: utente });
+    sessione = dati.sessione;
+    scrivi(CHIAVE_SESSIONE, sessione);
+    scrivi(CHIAVE_NOME, dati.nomeLido || "");
+    errore.textContent = "";
+    mostraArea();
+  } catch (e) {
+    errore.textContent = e.daServer ? e.message : "Connessione non riuscita. Riprova.";
+  }
+};
+
+function mostraPulsanteTelegram() {
+  const contenitore = $("pulsante-telegram");
+  if (contenitore.childElementCount) return;
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = "https://telegram.org/js/telegram-widget.js?22";
+  script.setAttribute("data-telegram-login", BOT_TELEGRAM);
+  script.setAttribute("data-size", "large");
+  script.setAttribute("data-radius", "10");
+  script.setAttribute("data-lang", "it");
+  script.setAttribute("data-onauth", "onTelegramAuth(user)");
+  contenitore.appendChild(script);
+}
+
+function esci(messaggio = "") {
+  sessione = null;
+  scrivi(CHIAVE_SESSIONE, null);
+  scrivi(CHIAVE_NOME, null);
+  $("area").hidden = true;
+  $("sezioni").hidden = true;
+  $("btn-esci").hidden = true;
+  $("btn-aggiorna").hidden = true;
+  $("nome-lido").textContent = "Area riservata ai lidi";
+  $("accesso").hidden = false;
+  $("accesso-errore").textContent = messaggio;
+  mostraPulsanteTelegram();
+}
+
+function mostraArea() {
+  $("accesso").hidden = true;
+  $("area").hidden = false;
+  $("sezioni").hidden = false;
+  $("btn-esci").hidden = false;
+  $("btn-aggiorna").hidden = false;
+  $("nome-lido").textContent = leggi(CHIAVE_NOME) || "Area riservata ai lidi";
+  carica();
+}
+
+// --- RENDER ----------------------------------------------------------------------------
+function renderSituazione(s) {
+  if (!s) return `<div class="pannello"><div class="messaggio-stato">Dati meteo non ancora disponibili. Riprova tra qualche minuto.</div></div>`;
+  const minuti = s.datoDelle ? Math.round((Date.now() - new Date(s.datoDelle).getTime()) / 60000) : null;
+  const vecchio = minuti !== null && minuti > DATO_VECCHIO_MIN;
+  const v = s.vento, m = s.mare;
+  return `
+    <div class="fascia-bandiera fascia-${escapeHtml(s.bandiera.colore)}" role="status">
+      <span class="fascia-segno" aria-hidden="true"></span>
+      <div class="fascia-testi">
+        <div class="fascia-titolo">${escapeHtml(s.bandiera.titolo)}</div>
+        <div class="fascia-motivo">${escapeHtml(s.bandiera.significato)}</div>
+      </div>
+      ${s.garbino ? `<span class="fascia-garbino">⚠ garbino: niente gonfiabili in acqua</span>` : ""}
+    </div>
+    <div class="pannello">
+      <div class="sezione-titolo">Adesso · ${escapeHtml(s.punto.nome)}</div>
+      <div class="adesso">
+        <div class="riquadro">
+          <div class="riquadro-etichetta">💨 Vento</div>
+          <div><span class="valore-grande">${numero(v?.nodi)}</span><span class="valore-unita">nodi</span></div>
+          <div class="riquadro-dettaglio">${v?.nome ? "da " + escapeHtml(v.nome) : "direzione n/d"}${typeof v?.raffica === "number" ? ` · raffiche fino a ${numero(v.raffica)}` : ""}</div>
+        </div>
+        <div class="riquadro">
+          <div class="riquadro-etichetta">🌊 Mare</div>
+          <div><span class="valore-grande" style="font-family:inherit;">${escapeHtml(m?.stato ? m.stato.charAt(0).toUpperCase() + m.stato.slice(1) : "n/d")}</span></div>
+          <div class="riquadro-dettaglio">${typeof m?.ondaM === "number" ? `onda ${numero(m.ondaM, 1)} m` : "onda n/d"}</div>
+        </div>
+      </div>
+      ${s.avvisi?.length
+        ? `<ul class="lista-avvisi">${s.avvisi.map((a) => `<li class="avviso avviso-${escapeHtml(a.livello)}">${escapeHtml(a.testo)}</li>`).join("")}</ul>`
+        : `<p class="nota">Nessun avviso per le prossime ore.</p>`}
+      <p class="dato-delle ${vecchio ? "dato-vecchio" : ""}">${s.datoDelle ? `${vecchio ? "⚠ " : ""}Dati delle ${oraIt(s.datoDelle)}${vecchio ? ": potrebbero non essere aggiornati" : ""}` : ""}</p>
+    </div>`;
+}
+
+function renderPrevisione(giorni) {
+  if (!giorni?.length) return `<div class="messaggio-stato">Previsione non disponibile al momento.</div>`;
+  return giorni.map((g) => `
+    <div class="giorno">
+      <h3 class="giorno-titolo">${escapeHtml(g.etichetta)}</h3>
+      ${g.fasce.map((f) => `
+        <div class="fascia">
+          <div><div class="fascia-nome">${escapeHtml(f.nome)}</div><div class="fascia-ore mono">${escapeHtml(f.orario)}</div></div>
+          <div class="fascia-dati">
+            💨 ${f.vento ? escapeHtml(f.vento) + " " : ""}<b>${f.ventoMin === f.ventoMax ? numero(f.ventoMax) : `${numero(f.ventoMin)}–${numero(f.ventoMax)}`} nodi</b>${typeof f.rafficaMax === "number" ? `, raffiche fino a ${numero(f.rafficaMax)}` : ""}<br>
+            🌊 Mare ${escapeHtml(f.mare || "n/d")} · 🌧 Pioggia ${typeof f.pioggiaMax === "number" ? numero(f.pioggiaMax) + "%" : "n/d"}
+            ${f.garbino ? `<br><span class="tag-garbino">⚠ Rischio garbino</span>` : ""}
+          </div>
+        </div>`).join("")}
+    </div>`).join("");
+}
+
+// I messaggi Telegram possono contenere un po' di formattazione HTML (<b>,
+// <i>, link). La si ricostruisce con elementi sicuri, uno per uno: qualunque
+// altro tag diventa testo semplice e nessuno script può essere eseguito.
+const TAG_AMMESSI = { B: "b", STRONG: "b", I: "i", EM: "i", U: "u", S: "s", CODE: "code" };
+function testoSicuro(html) {
+  const sorgente = new DOMParser().parseFromString(`<div>${html}</div>`, "text/html").body.firstChild;
+  const copia = (nodo, destinazione) => {
+    nodo.childNodes.forEach((figlio) => {
+      if (figlio.nodeType === Node.TEXT_NODE) { destinazione.appendChild(document.createTextNode(figlio.textContent)); return; }
+      if (figlio.nodeType !== Node.ELEMENT_NODE || ["SCRIPT", "STYLE", "TEMPLATE", "IFRAME", "OBJECT"].includes(figlio.tagName)) return; // contenuto scartato del tutto
+      let elemento = null;
+      if (TAG_AMMESSI[figlio.tagName]) elemento = document.createElement(TAG_AMMESSI[figlio.tagName]);
+      else if (figlio.tagName === "A" && /^https:\/\//i.test(figlio.getAttribute("href") || "")) {
+        elemento = document.createElement("a");
+        elemento.href = figlio.getAttribute("href");
+        elemento.target = "_blank";
+        elemento.rel = "noopener noreferrer";
+      } else if (figlio.tagName === "BR") { destinazione.appendChild(document.createTextNode("\n")); return; }
+      if (elemento) { copia(figlio, elemento); destinazione.appendChild(elemento); } else copia(figlio, destinazione);
+    });
+  };
+  const risultato = document.createElement("div");
+  risultato.className = "comunicazione-testo";
+  copia(sorgente, risultato);
+  return risultato;
+}
+
+function renderBacheca(voci) {
+  const corpo = $("bacheca-corpo");
+  corpo.innerHTML = "";
+  if (!voci?.length) { corpo.innerHTML = `<div class="messaggio-stato">Nessuna comunicazione per ora.</div>`; return; }
+  for (const v of voci) {
+    const box = document.createElement("article");
+    box.className = "comunicazione" + (v.fissato ? " fissata" : "");
+    box.innerHTML = `<div class="comunicazione-testa">${v.fissato ? `<span class="etichetta">📌 In evidenza</span>` : ""}${v.personale ? `<span class="etichetta">Solo per voi</span>` : ""}<span>${escapeHtml(quandoIt(v.creatoIl))}</span></div>`;
+    box.appendChild(testoSicuro(v.testo));
+    corpo.appendChild(box);
+  }
+}
+
+// --- CARICAMENTO -------------------------------------------------------------------------
+let caricamentoInCorso = false;
+async function carica() {
+  if (!sessione || caricamentoInCorso) return;
+  caricamentoInCorso = true;
+  $("btn-aggiorna").disabled = true;
+  try {
+    const dati = await chiamaApi("GET");
+    if (dati.lido?.nome) { scrivi(CHIAVE_NOME, dati.lido.nome); $("nome-lido").textContent = dati.lido.nome; }
+    $("situazione").innerHTML = renderSituazione(dati.situazione);
+    $("previsione-corpo").innerHTML = renderPrevisione(dati.previsione);
+    renderBacheca(dati.bacheca);
+  } catch (e) {
+    if (!e.gestito) {
+      const avviso = `<div class="pannello"><div class="messaggio-stato">${e.daServer ? escapeHtml(e.message) : "Connessione non riuscita. Riprova tra poco."}</div></div>`;
+      if ($("situazione").textContent.includes("Caricamento")) $("situazione").innerHTML = avviso;
+    }
+  } finally {
+    caricamentoInCorso = false;
+    $("btn-aggiorna").disabled = false;
+  }
+}
+
+// --- SEGNALAZIONI -------------------------------------------------------------------------
+$("segnala-invia").addEventListener("click", async () => {
+  const testo = $("segnala-testo").value.trim();
+  const stato = $("segnala-stato");
+  stato.classList.remove("esito-ok", "errore");
+  if (testo.length < 3) { stato.textContent = "Scrivete cosa vedete prima di inviare."; stato.classList.add("errore"); return; }
+  const tipo = document.querySelector('input[name="tipo"]:checked')?.value || "altro";
+  $("segnala-invia").disabled = true;
+  stato.textContent = "Invio in corso…";
+  try {
+    await chiamaApi("POST", { azione: "segnalazione", tipo, testo });
+    $("segnala-testo").value = "";
+    stato.textContent = "✓ Segnalazione inviata allo staff. Grazie!";
+    stato.classList.add("esito-ok");
+  } catch (e) {
+    if (!e.gestito) { stato.textContent = e.daServer ? e.message : "Invio non riuscito: controllate la connessione e riprovate."; stato.classList.add("errore"); }
+  } finally {
+    $("segnala-invia").disabled = false;
+  }
+});
+
+$("btn-aggiorna").addEventListener("click", carica);
+$("btn-esci").addEventListener("click", () => esci());
+setInterval(carica, 5 * 60 * 1000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") carica(); });
+
+if (sessione) mostraArea(); else esci();
+</script>
+
+<script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("service-worker.js").catch(() => {});
+  }
+</script>
+</body>
+</html>
