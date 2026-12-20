@@ -91,24 +91,28 @@
   .badge-mini { font-size: 0.7rem; font-weight: 600; padding: 0.1rem 0.4rem; border-radius: 4px; background: var(--bg-panel-raised); color: var(--brass); margin-right: 0.3rem; }
   .badge-nuova { background: #3D2F0C; color: #F0B429; }
   .voce-lido.nuova { border-left: 3px solid #F0B429; padding-left: 0.7rem; }
-  /* Pulsanti delle sezioni: se ne vede una alla volta */
-  .barra-sezioni { display: flex; gap: 0.45rem; flex-wrap: wrap; margin-bottom: 0.7rem; }
-  .btn-sezione { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 40px; background: var(--bg-panel); color: var(--ink); border: 1px solid var(--line); border-radius: 20px; padding: 0.45rem 0.95rem; font-family: 'Space Grotesk', sans-serif; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+  /* Pulsanti delle sezioni (una alla volta) e azioni: sempre su una riga.
+     Se non c'è spazio la pagina aggiunge .solo-icone e restano le icone. */
+  .barra-sezioni { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.4rem; margin-bottom: 1rem; }
+  .btn-sezione { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; flex: 0 0 auto; min-height: 40px; white-space: nowrap; background: var(--bg-panel); color: var(--ink); border: 1px solid var(--line); border-radius: 20px; padding: 0.45rem 0.85rem; font-family: 'Space Grotesk', sans-serif; font-size: 0.85rem; font-weight: 600; cursor: pointer; text-decoration: none; position: relative; }
   .btn-sezione:hover { border-color: var(--brass-dim); }
   .btn-sezione.attiva { background: var(--brass); color: #1A1206; border-color: var(--brass); }
+  .btn-azione-barra { border-color: var(--brass); color: var(--brass); border-radius: 8px; }
+  .btn-azione-barra[aria-expanded="true"] { background: var(--brass); color: #1A1206; }
+  .btn-link-barra { border-radius: 8px; color: var(--ink-muted); }
+  .separatore-barra { flex: 0 0 1px; align-self: stretch; background: var(--line); margin: 0.2rem; }
   .conteggio-sezione:empty { display: none; }
   .conteggio-sezione { background: #F0B429; color: #1A1206; font-size: 0.72rem; font-weight: 700; padding: 0.05rem 0.45rem; border-radius: 10px; }
   .conteggio-sezione.neutro { background: var(--bg-panel-raised); color: var(--ink-muted); }
   .btn-sezione.attiva .conteggio-sezione { background: #1A1206; color: #F0B429; }
   .sezione[hidden] { display: none !important; }
-  @media (max-width: 640px) {
-    .barra-sezioni { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .btn-sezione { justify-content: center; padding: 0.5rem 0.5rem; }
-  }
+  /* Solo icone: i pulsanti si dividono la riga, contatore in alto a destra */
+  .barra-sezioni.solo-icone { gap: 0.3rem; padding-top: 7px; }
+  .barra-sezioni.solo-icone .etichetta-btn { display: none; }
+  .barra-sezioni.solo-icone .btn-sezione { flex: 1 1 0; min-width: 0; padding: 0.45rem 0.2rem; font-size: 1.05rem; border-radius: 10px; }
+  .barra-sezioni.solo-icone .conteggio-sezione { position: absolute; top: -6px; right: -4px; font-size: 0.65rem; padding: 0 0.35rem; }
+  .barra-sezioni.solo-icone .separatore-barra { margin: 0.2rem 0; }
   /* Barra azioni in cima e riquadri che si aprono solo su richiesta */
-  .barra-azioni { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
-  .barra-azioni .btn-azione { display: inline-flex; align-items: center; border: none; border-radius: 6px; padding: 0.65rem 1.1rem; font-family: 'Space Grotesk', sans-serif; font-size: 0.85rem; font-weight: 600; cursor: pointer; text-decoration: none; }
-  .barra-azioni a.btn-modifica { border: 1px solid var(--line); }
   .pannello-apribile { border-color: var(--brass-dim); }
   .testa-pannello { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; }
   .testa-pannello .sezione-titolo { margin: 0; }
@@ -216,18 +220,19 @@
 
 <main id="contenuto-principale" style="display:none;">
   <!-- Un pulsante per ogni sezione: se ne vede una alla volta. -->
-  <nav class="barra-sezioni" aria-label="Sezioni">
-    <button type="button" class="btn-sezione" data-sezione="segnalazioni">📨 Segnalazioni<span class="conteggio-sezione" id="conta-segnalazioni"></span></button>
-    <button type="button" class="btn-sezione" data-sezione="richieste">📝 Richieste<span class="conteggio-sezione" id="conta-richieste"></span></button>
-    <button type="button" class="btn-sezione" data-sezione="attivi">🏖️ Lidi attivi<span class="conteggio-sezione neutro" id="conta-attivi"></span></button>
-    <button type="button" class="btn-sezione" data-sezione="bacheca">📌 Bacheca</button>
-    <button type="button" class="btn-sezione" data-sezione="informazioni">ℹ️ Info utili</button>
-    <button type="button" class="btn-sezione" data-sezione="servizio">📅 Periodo di servizio</button>
+  <!-- Tutti i pulsanti su una riga sola: se lo spazio non basta restano
+       solo le icone (ognuna diversa), con il nome nel suggerimento. -->
+  <nav class="barra-sezioni" id="barra-sezioni" aria-label="Sezioni">
+    <button type="button" class="btn-sezione" data-sezione="segnalazioni" title="Segnalazioni" aria-label="Segnalazioni"><span aria-hidden="true">📨</span><span class="etichetta-btn" aria-hidden="true">Segnalazioni</span><span class="conteggio-sezione" id="conta-segnalazioni"></span></button>
+    <button type="button" class="btn-sezione" data-sezione="richieste" title="Richieste" aria-label="Richieste"><span aria-hidden="true">📝</span><span class="etichetta-btn" aria-hidden="true">Richieste</span><span class="conteggio-sezione" id="conta-richieste"></span></button>
+    <button type="button" class="btn-sezione" data-sezione="attivi" title="Lidi attivi" aria-label="Lidi attivi"><span aria-hidden="true">👥</span><span class="etichetta-btn" aria-hidden="true">Lidi attivi</span><span class="conteggio-sezione neutro" id="conta-attivi"></span></button>
+    <button type="button" class="btn-sezione" data-sezione="bacheca" title="Bacheca" aria-label="Bacheca"><span aria-hidden="true">📌</span><span class="etichetta-btn" aria-hidden="true">Bacheca</span></button>
+    <button type="button" class="btn-sezione" data-sezione="informazioni" title="Info utili" aria-label="Info utili"><span aria-hidden="true">ℹ️</span><span class="etichetta-btn" aria-hidden="true">Info utili</span></button>
+    <button type="button" class="btn-sezione" data-sezione="servizio" title="Periodo di servizio" aria-label="Periodo di servizio"><span aria-hidden="true">📅</span><span class="etichetta-btn" aria-hidden="true">Servizio</span></button>
+    <span class="separatore-barra" aria-hidden="true"></span>
+    <button type="button" class="btn-sezione btn-azione-barra" id="apri-bacheca" title="Scrivi in bacheca" aria-label="Scrivi in bacheca" aria-expanded="false" aria-controls="scrivi-bacheca"><span aria-hidden="true">📣</span><span class="etichetta-btn" aria-hidden="true">Scrivi</span></button>
+    <a class="btn-sezione btn-link-barra" href="lidi/" target="_blank" rel="noopener" title="Apri l'area lidi" aria-label="Apri l'area lidi"><span aria-hidden="true">🏖️</span><span class="etichetta-btn" aria-hidden="true">Area lidi</span></a>
   </nav>
-  <div class="barra-azioni">
-    <button type="button" class="btn-azione btn-messaggio" id="apri-bacheca" aria-expanded="false" aria-controls="scrivi-bacheca">📣 Scrivi in bacheca</button>
-    <a class="btn-azione btn-modifica" href="lidi/" target="_blank" rel="noopener" style="text-decoration:none;">🏖️ Apri l'area lidi</a>
-  </div>
 
   <!-- Si apre solo dal pulsante "Scrivi in bacheca". -->
   <div class="pannello pannello-apribile" id="scrivi-bacheca" hidden>
@@ -784,18 +789,30 @@ document.getElementById("info-salva").addEventListener("click", async () => {
 // --- Sezioni: un pulsante per sezione, se ne vede una alla volta ------------
 // Si apre quella indicata nell'indirizzo (es. gestione-lidi.html#segnalazioni,
 // il link della plancia), altrimenti le segnalazioni.
-const SEZIONI = [...document.querySelectorAll(".btn-sezione")].map((b) => b.dataset.sezione);
+const SEZIONI = [...document.querySelectorAll(".btn-sezione[data-sezione]")].map((b) => b.dataset.sezione);
 function mostraSezione(id, { aggiornaIndirizzo = true } = {}) {
   if (!SEZIONI.includes(id)) id = "segnalazioni";
   SEZIONI.forEach((s) => { document.getElementById(s).hidden = s !== id; });
-  document.querySelectorAll(".btn-sezione").forEach((b) => {
+  document.querySelectorAll(".btn-sezione[data-sezione]").forEach((b) => {
     const attiva = b.dataset.sezione === id;
     b.classList.toggle("attiva", attiva);
     b.setAttribute("aria-pressed", String(attiva));
   });
   if (aggiornaIndirizzo) history.replaceState(null, "", "#" + id);
 }
-document.querySelectorAll(".btn-sezione").forEach((b) => b.addEventListener("click", () => mostraSezione(b.dataset.sezione)));
+document.querySelectorAll(".btn-sezione[data-sezione]").forEach((b) => b.addEventListener("click", () => mostraSezione(b.dataset.sezione)));
+
+// Una riga sola: si prova con le scritte; se non ci stanno, solo icone.
+function adattaBarraSezioni() {
+  const barra = document.getElementById("barra-sezioni");
+  if (!barra.offsetParent) return; // pagina ancora nascosta (prima del login)
+  barra.classList.remove("solo-icone");
+  if (barra.scrollWidth > barra.clientWidth + 1) barra.classList.add("solo-icone");
+}
+window.addEventListener("resize", adattaBarraSezioni);
+// I contatori (segnalazioni, richieste...) cambiano la larghezza: si ricontrolla.
+new MutationObserver(adattaBarraSezioni).observe(document.getElementById("barra-sezioni"), { subtree: true, childList: true, characterData: true });
+if (document.fonts?.ready) document.fonts.ready.then(adattaBarraSezioni);
 window.addEventListener("hashchange", () => mostraSezione(location.hash.slice(1), { aggiornaIndirizzo: false }));
 mostraSezione(location.hash.slice(1), { aggiornaIndirizzo: false });
 
@@ -854,6 +871,7 @@ setPersistence(auth, browserLocalPersistence).catch(() => {});
 onAuthStateChanged(auth, (utente) => {
   document.getElementById("schermata-login").style.display = utente ? "none" : "flex";
   document.getElementById("contenuto-principale").style.display = utente ? "block" : "none";
+  if (utente) adattaBarraSezioni();
   if (utente) caricaTutto();
 });
 
